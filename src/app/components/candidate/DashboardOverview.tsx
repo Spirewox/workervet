@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, Award, Briefcase, CheckCircle } from "lucide-react";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "../ui/card";
 import { useNavigate } from "react-router-dom";
@@ -10,16 +10,62 @@ import { useAuth } from "../../context/AuthContext";
 import { Department } from "../../interface/settings.interface";
 import { axiosPost } from "../../lib/api";
 import { toast } from "react-toastify";
+import { formatCountdown, secondsUntil } from "../../lib/questionTime";
+
+function InProgressTimeLeft({
+  expiresAt,
+  onElapsed,
+}: {
+  expiresAt: string;
+  onElapsed: () => void;
+}) {
+  const [remaining, setRemaining] = useState(() => secondsUntil(expiresAt));
+  const onElapsedRef = useRef(onElapsed);
+  onElapsedRef.current = onElapsed;
+
+  useEffect(() => {
+    let reported = false;
+    const tick = () => {
+      const next = secondsUntil(expiresAt);
+      setRemaining(next);
+      if (next <= 0 && !reported) {
+        reported = true;
+        onElapsedRef.current();
+      }
+      return next;
+    };
+
+    if (tick() <= 0) return;
+    const id = window.setInterval(() => {
+      if (tick() <= 0) window.clearInterval(id);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [expiresAt]);
+
+  return (
+    <p className="mt-3 text-sm font-medium text-slate-700">
+      Time left {formatCountdown(remaining)}
+    </p>
+  );
+}
 
 export const DashboardOverviewPage = () => {
   const {user} = useAuth()
   const navigate = useNavigate();
   const {data : metric} = useCandidateAssessmentMetrics(!!user?._id)
   const {data : assessments, refetch: refetchAssessments} = useCandidateAssessmentList(!!user?._id)
+  const [timeUpIds, setTimeUpIds] = useState<Record<string, true>>({});
 
   useEffect(() => {
     if (user?._id) refetchAssessments();
   }, [user?._id, refetchAssessments]);
+
+  const handleTimeUp = useCallback((assessmentId: string) => {
+    setTimeUpIds((current) => (
+      current[assessmentId] ? current : { ...current, [assessmentId]: true }
+    ));
+    void refetchAssessments();
+  }, [refetchAssessments]);
 
   const handleApply = (job: IJob) => {
     alert(`Application submitted for ${job?.job_title}!`);
@@ -94,6 +140,9 @@ export const DashboardOverviewPage = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {assessments?.map((assessment) => {
             const isPassed = assessment.result == 'pass'
+            const timeUp = !!timeUpIds[assessment.assessment_id]
+            const inProgress = assessment.status == "in_progress" && !timeUp
+            const canRetake = timeUp || assessment.result == "fail" || assessment.status == "expired"
             const isTarget = user.target_department === assessment.department;
 
             return (
@@ -113,14 +162,22 @@ export const DashboardOverviewPage = () => {
                   <div className="flex items-center gap-2">
                     {isPassed ? (
                       <Badge variant="success" className="gap-1"><CheckCircle className="w-3 h-3" /> Certified</Badge>
-                    ) : assessment?.status == "in_progress" ? (
+                    ) : inProgress ? (
                       <Badge variant="outline">In Progress</Badge>
-                    ) : assessment?.result == "fail" || assessment?.status == "expired" ? (
+                    ) : canRetake ? (
                       <Badge variant="warning">Retake Available</Badge>
                     ) :  (
                       <Badge variant="outline">Not Started</Badge>)
                   }
                   </div>
+                  {inProgress ? (
+                    <InProgressTimeLeft
+                      expiresAt={assessment.expires_at}
+                      onElapsed={() => handleTimeUp(assessment.assessment_id)}
+                    />
+                  ) : timeUp ? (
+                    <p className="mt-3 text-sm font-medium text-amber-700">Time is up</p>
+                  ) : null}
                 </CardContent>
                 <CardFooter>
                   {
@@ -134,7 +191,7 @@ export const DashboardOverviewPage = () => {
                         className="w-full"
                         variant={isTarget ? 'default' : 'outline'}
                       >
-                        {assessment?.status == "in_progress" ? 'Continue Assessment' : assessment?.result == "fail" || assessment?.status == "expired" ? 'Retake Assessment' : 'Start Assessment'}
+                        {inProgress ? 'Continue Assessment' : canRetake ? 'Retake Assessment' : 'Start Assessment'}
                         <ArrowRight className="w-4 h-4 ml-2" />
                       </Button>
                     )

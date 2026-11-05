@@ -19,6 +19,12 @@ export function questionTimeSeconds(
   );
 }
 
+export function secondsUntil(expiresAt: string | number | Date, now = Date.now()): number {
+  const end = new Date(expiresAt).getTime();
+  if (!Number.isFinite(end)) return 0;
+  return Math.max(0, Math.floor((end - now) / 1000));
+}
+
 export function formatCountdown(totalSeconds: number): string {
   const safe = Number.isFinite(totalSeconds)
     ? Math.max(0, Math.floor(totalSeconds))
