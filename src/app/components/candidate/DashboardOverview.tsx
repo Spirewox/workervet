@@ -8,6 +8,7 @@ import { useCandidateAssessmentList, useCandidateAssessmentMetrics } from "../..
 import { useAuth } from "../../context/AuthContext";
 import { Department } from "../../interface/settings.interface";
 import { axiosPost } from "../../lib/api";
+import { toast } from "react-toastify";
 
 export const DashboardOverviewPage = () => {
   const {user} = useAuth()
@@ -20,8 +21,12 @@ export const DashboardOverviewPage = () => {
   };
 
   const handleSelectDepartment = async(dept: string) => {
-    await axiosPost(`assessment/candidate/departments/${dept}`,{},true)
-    navigate(`/assessment/${encodeURIComponent(dept)}`);
+    try {
+      await axiosPost(`assessment/candidate/departments/${dept}`,{},true)
+      navigate(`/assessment/${encodeURIComponent(dept)}`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Unable to start the assessment');
+    }
   };
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">

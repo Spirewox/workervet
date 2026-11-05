@@ -19,6 +19,7 @@ import { useJobs } from '../hooks/useJobs';
 import { Department } from '../interface/settings.interface';
 import { IJob } from '../interface/job.interface';
 import { axiosPost } from '../lib/api';
+import { toast } from 'react-toastify';
 
 export const JobLandingView: React.FC = () => {
   const { jobId } = useParams<{ jobId: string }>();
@@ -27,6 +28,7 @@ export const JobLandingView: React.FC = () => {
 
   const {data : jobs, isLoading : JobLoading} = useJobs(!!jobId,{job : jobId})
   const [showShare, setShowShare] = useState(false);
+  const [startingAssessment, setStartingAssessment] = useState(false);
 
   const job  = useMemo(()=> jobs?.data?.[0] as IJob,[jobs])
   console.log(job)
@@ -62,9 +64,25 @@ export const JobLandingView: React.FC = () => {
     
     if (isUserCertified) {
         alert("Application Submitted!");
-    } else {
-        await axiosPost(`assessment/candidate/departments/${(job.department as Department)._id}/`,{},true)
-        navigate(`/assessment/${encodeURIComponent((job.department as Department)._id )}`);
+        return;
+    }
+
+    const departmentId = typeof job.department === 'string'
+      ? job.department
+      : job.department?._id;
+    if (!departmentId) {
+      toast.error('This role is missing a department.');
+      return;
+    }
+
+    try {
+      setStartingAssessment(true);
+      await axiosPost(`assessment/candidate/departments/${departmentId}/`, {}, true);
+      navigate(`/assessment/${encodeURIComponent(departmentId)}`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Unable to start the assessment');
+    } finally {
+      setStartingAssessment(false);
     }
   };
 
@@ -129,8 +147,8 @@ export const JobLandingView: React.FC = () => {
 
            <div className="space-y-6">
               <div className="sticky top-24 space-y-6">
-                <Button size="lg" onClick={handleAction} className="w-full h-12 text-base shadow-lg shadow-slate-200">
-                    {actionLabel}
+                <Button size="lg" onClick={handleAction} disabled={startingAssessment} className="w-full h-12 text-base shadow-lg shadow-slate-200">
+                    {startingAssessment ? 'Starting assessment...' : actionLabel}
                 </Button>
                 
                 <button 
