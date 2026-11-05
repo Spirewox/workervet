@@ -113,10 +113,10 @@ export const DashboardOverviewPage = () => {
                   <div className="flex items-center gap-2">
                     {isPassed ? (
                       <Badge variant="success" className="gap-1"><CheckCircle className="w-3 h-3" /> Certified</Badge>
-                    ) : assessment?.result == "fail" ? (
-                      <Badge variant="warning">Retake Available</Badge>
                     ) : assessment?.status == "in_progress" ? (
                       <Badge variant="outline">In Progress</Badge>
+                    ) : assessment?.result == "fail" || assessment?.status == "expired" ? (
+                      <Badge variant="warning">Retake Available</Badge>
                     ) :  (
                       <Badge variant="outline">Not Started</Badge>)
                   }
@@ -134,7 +134,7 @@ export const DashboardOverviewPage = () => {
                         className="w-full"
                         variant={isTarget ? 'default' : 'outline'}
                       >
-                        {assessment?.result == "fail" || assessment?.status == "expired" ? 'Retake Assessment' : !assessment?.status ? 'Start Assessment' : "Continue Assessment"}
+                        {assessment?.status == "in_progress" ? 'Continue Assessment' : assessment?.result == "fail" || assessment?.status == "expired" ? 'Retake Assessment' : 'Start Assessment'}
                         <ArrowRight className="w-4 h-4 ml-2" />
                       </Button>
                     )
