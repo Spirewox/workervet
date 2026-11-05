@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { ArrowRight, Award, Briefcase, CheckCircle } from "lucide-react";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "../ui/card";
 import { useNavigate } from "react-router-dom";
@@ -14,7 +15,11 @@ export const DashboardOverviewPage = () => {
   const {user} = useAuth()
   const navigate = useNavigate();
   const {data : metric} = useCandidateAssessmentMetrics(!!user?._id)
-  const {data : assessments} = useCandidateAssessmentList(!!user?._id)
+  const {data : assessments, refetch: refetchAssessments} = useCandidateAssessmentList(!!user?._id)
+
+  useEffect(() => {
+    if (user?._id) refetchAssessments();
+  }, [user?._id, refetchAssessments]);
 
   const handleApply = (job: IJob) => {
     alert(`Application submitted for ${job?.job_title}!`);

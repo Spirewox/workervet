@@ -7,6 +7,16 @@ import { ArrowRight, Clock, AlertTriangle } from 'lucide-react';
 import { useSkills } from '../hooks/useSettings';
 import { CandidateAssessment } from '../hooks/useAssessment';
 import { formatCountdown, questionTimeSeconds } from '../lib/questionTime';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from './ui/alert-dialog';
 
 interface AssessmentRunnerProps {
   questions: CandidateAssessment['questions'];
@@ -22,6 +32,7 @@ export const AssessmentRunner: React.FC<AssessmentRunnerProps> = ({ questions,de
   const currentQuestion = questions?.[currentIndex];
   const timeLimit = questionTimeSeconds(currentQuestion);
   const [timeLeft, setTimeLeft] = useState(timeLimit);
+  const [confirmLeave, setConfirmLeave] = useState(false);
 
   const totalQuestions = questions?.length;
   const progress = ((currentIndex + 1) / totalQuestions) * 100;
@@ -124,7 +135,7 @@ export const AssessmentRunner: React.FC<AssessmentRunnerProps> = ({ questions,de
                 {isAlarm ? <AlertTriangle className="w-4 h-4" /> : <Clock className="w-4 h-4" />}
                 <span>{formatCountdown(timeLeft)}</span>
             </div>
-            <Button variant="ghost" onClick={onCancel}>Cancel</Button>
+            <Button variant="ghost" onClick={() => setConfirmLeave(true)}>Cancel</Button>
         </div>
       </div>
 
@@ -178,6 +189,21 @@ export const AssessmentRunner: React.FC<AssessmentRunnerProps> = ({ questions,de
           </div>
         </CardContent>
       </Card>
+
+      <AlertDialog open={confirmLeave} onOpenChange={setConfirmLeave}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Leave this assessment?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Leaving this page does not pause the assessment. The full time keeps counting, and your result is recorded when that time runs out. You can return from your dashboard and continue until then.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Stay</AlertDialogCancel>
+            <AlertDialogAction onClick={onCancel}>Leave assessment</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Actions */}
       <div className="flex justify-end">
