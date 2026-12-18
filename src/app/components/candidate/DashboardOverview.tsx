@@ -11,6 +11,8 @@ import { Department } from "../../interface/settings.interface";
 import { axiosPost } from "../../lib/api";
 import { toast } from "react-toastify";
 import { formatCountdown, secondsUntil } from "../../lib/questionTime";
+import { MyApplications } from "./MyApplications";
+import { ApplyNudge } from "./ApplyNudge";
 
 function InProgressTimeLeft({
   expiresAt,
@@ -86,6 +88,9 @@ export const DashboardOverviewPage = () => {
         <p className="text-slate-500">Track your progress and certified skills.</p>
     </div>
 
+    {/* Certified but not applied: passing an assessment is not an application */}
+    <ApplyNudge enabled={!!user?._id} />
+
     {/* Stats */}
     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
       <Card className="bg-slate-900 text-white border-none shadow-md">
@@ -121,6 +126,8 @@ export const DashboardOverviewPage = () => {
         </CardContent>
       </Card>
     </div>
+
+    <MyApplications enabled={!!user?._id} />
 
     {/* Departments Grid */}
     <div className="space-y-4">

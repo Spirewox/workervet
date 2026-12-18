@@ -20,6 +20,10 @@ import { Department } from '../interface/settings.interface';
 import { IJob } from '../interface/job.interface';
 import { axiosPost } from '../lib/api';
 import { toast } from 'react-toastify';
+import { useQueryClient } from '@tanstack/react-query';
+import { MY_APPLICATIONS_KEY, useMyApplications } from '../hooks/useMyApplications';
+import { rememberAssessmentJob } from '../lib/assessmentJob';
+import { ApplicationStatusChip, MY_APPLICATIONS_PATH } from './candidate/MyApplications';
 
 export const JobLandingView: React.FC = () => {
   const { jobId } = useParams<{ jobId: string }>();
@@ -36,10 +40,30 @@ export const JobLandingView: React.FC = () => {
   const [closed, setClosed] = useState(false);
 
   const job  = useMemo(()=> jobs?.data?.[0] as IJob,[jobs])
-  if (JobLoading) {
+  const queryClient = useQueryClient();
+  const isCandidate = user?.role === 'candidate';
+  const { data: myApplications, isLoading: applicationsLoading } = useMyApplications(!!isCandidate);
+  const application = myApplications?.find(a => a.job_id === jobId);
+  if (JobLoading || (isCandidate && applicationsLoading)) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-slate-400" />
+      </div>
+    );
+  }
+
+  if (!job && application) {
+    // Closed roles are hidden from the board, but the candidate still sees where their application stands.
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center">
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Closed</p>
+        <h1 className="text-2xl font-bold text-slate-900">{application.job_title ?? 'This role'}</h1>
+        <p className="text-slate-500 max-w-md">This role is no longer accepting applications. You applied on {application.applied_at ? new Date(application.applied_at).toLocaleDateString() : 'an earlier date'}.</p>
+        <ApplicationStatusChip application={application} />
+        <div className="flex flex-wrap justify-center gap-3">
+          <Button variant="outline" onClick={() => navigate(MY_APPLICATIONS_PATH)}>My applications</Button>
+          <Button onClick={() => navigate('/jobs')}>Browse open roles</Button>
+        </div>
       </div>
     );
   }
@@ -54,18 +78,19 @@ export const JobLandingView: React.FC = () => {
   }
 
   const isUserCertified = !!job.is_certified && !needsAssessment
-  const isApplied = !!job.is_applied || applied
+  const isApplied = !!job.is_applied || applied || !!application
   const isClosed = job.is_active === false || closed
 
   const actionLabel = isClosed
-      ? "No longer accepting applications"
+      ? "Closed"
       : !user
         ? "Apply Now"
         : isApplied
           ? "Applied"
           : isUserCertified
             ? (applying ? "Submitting application..." : "Apply Now")
-            : (startingAssessment ? "Starting assessment..." : "Take Assessment");
+            : (startingAssessment ? "Starting assessment..." : "Take the assessment");
+  const departmentName = (job.department as Department)?.department_name;
 
   const handleApply = async () => {
     if (!job._id) return;
@@ -75,6 +100,7 @@ export const JobLandingView: React.FC = () => {
       setApplied(true);
       toast.success(`Application submitted for ${job.job_title}`);
       refetchJob();
+      queryClient.invalidateQueries({ queryKey: MY_APPLICATIONS_KEY });
     } catch (error) {
       const message = error instanceof Error ? error.message : '';
       if (/already applied/i.test(message)) {
@@ -96,6 +122,9 @@ export const JobLandingView: React.FC = () => {
 
   const handleAction = async() => {
     if (!user) {
+        // Remember the job across sign-up/login and the assessment, so the result page can offer to apply.
+        const deptId = typeof job.department === 'string' ? job.department : job.department?._id;
+        if (job._id && deptId) rememberAssessmentJob({ jobId: job._id, departmentId: deptId, departmentName });
         // Redirect to login with job context
         navigate('/login', { state: { job } });
         return;
@@ -119,6 +148,7 @@ export const JobLandingView: React.FC = () => {
     try {
       setStartingAssessment(true);
       await axiosPost(`assessment/candidate/departments/${departmentId}/`, {}, true);
+      rememberAssessmentJob({ jobId: job._id!, departmentId, departmentName });
       navigate(`/assessment/${encodeURIComponent(departmentId)}`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Unable to start the assessment');
@@ -199,17 +229,58 @@ export const JobLandingView: React.FC = () => {
                     <Share2 className="w-4 h-4" /> Share this role
                 </button>
 
-                <div className="bg-blue-50/50 rounded-2xl p-5 border border-blue-100/50">
-                    <div className="flex items-start gap-3">
-                        <ShieldCheck className="w-5 h-5 text-blue-600 mt-0.5 shrink-0" />
-                        <div>
-                            <p className="text-xs font-semibold text-blue-900 uppercase tracking-wide mb-1">Assessment Required</p>
-                            <p className="text-sm text-blue-700/80 leading-relaxed">
-                                You must complete a brief skill assessment to apply for this position.
-                            </p>
-                        </div>
+                {!isClosed && user && isApplied && (
+                  <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200">
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <p className="text-xs font-semibold text-slate-900 uppercase tracking-wide">Your application</p>
+                      {application && <ApplicationStatusChip application={application} />}
                     </div>
-                </div>
+                    <p className="text-sm text-slate-600 leading-relaxed">
+                      You've applied for this role. We'll update its status as the hiring team reviews it.
+                    </p>
+                    <button onClick={() => navigate(MY_APPLICATIONS_PATH)} className="mt-3 text-sm font-medium text-slate-900 underline underline-offset-4">
+                      Track it in My applications
+                    </button>
+                  </div>
+                )}
+
+                {!isClosed && user && !isApplied && isUserCertified && (
+                  <div className="bg-emerald-50/60 rounded-2xl p-5 border border-emerald-100">
+                    <div className="flex items-start gap-3">
+                      <ShieldCheck className="w-5 h-5 text-emerald-600 mt-0.5 shrink-0" />
+                      <div>
+                        <p className="text-xs font-semibold text-emerald-900 uppercase tracking-wide mb-1">You're certified</p>
+                        <p className="text-sm text-emerald-800/80 leading-relaxed">
+                          You've passed the {departmentName ?? 'department'} assessment, so you can apply straight away.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {!isClosed && (!user || (!isApplied && !isUserCertified)) && (
+                  <div className="bg-blue-50/50 rounded-2xl p-5 border border-blue-100/50">
+                    <div className="flex items-start gap-3">
+                      <ShieldCheck className="w-5 h-5 text-blue-600 mt-0.5 shrink-0" />
+                      <div>
+                        <p className="text-xs font-semibold text-blue-900 uppercase tracking-wide mb-1">Assessment required</p>
+                        <p className="text-sm text-blue-700/80 leading-relaxed">
+                          {user
+                            ? `Pass the short ${departmentName ?? 'department'} skill assessment, then you can apply for this role.`
+                            : `Applicants pass a short ${departmentName ?? 'department'} skill assessment before applying. If you're already certified, log in to apply.`}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {isClosed && (
+                  <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200">
+                    <p className="text-xs font-semibold text-slate-900 uppercase tracking-wide mb-1">Closed</p>
+                    <p className="text-sm text-slate-600 leading-relaxed">This role is no longer accepting applications.</p>
+                    {application && <ApplicationStatusChip application={application} className="mt-3" />}
+                  </div>
+                )}
               </div>
            </div>
         </div>

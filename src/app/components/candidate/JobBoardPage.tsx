@@ -7,6 +7,11 @@ import { Department } from "../../interface/settings.interface";
 import { Button } from "../ui/button";
 import { toast } from "react-toastify";
 import { axiosPost } from "../../lib/api";
+import { useQueryClient } from "@tanstack/react-query";
+import { MY_APPLICATIONS_KEY, useMyApplications } from "../../hooks/useMyApplications";
+import { rememberAssessmentJob } from "../../lib/assessmentJob";
+import { ApplicationStatusChip } from "./MyApplications";
+import { ApplyNudge } from "./ApplyNudge";
 import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "../ui/pagination";
 
 export const JobBoardPage = () => {
@@ -16,6 +21,9 @@ export const JobBoardPage = () => {
     const [applyingJobId, setApplyingJobId] = useState<string | null>(null);
     
     const {data : jobs, isLoading : jobsLoading, refetch: refetchJobs} = useJobs(true,{page, limit})
+    const queryClient = useQueryClient()
+    const {data : myApplications} = useMyApplications(true)
+    const applicationFor = (jobId?: string) => myApplications?.find(a => a.job_id === jobId)
 
     const totalPages = jobs?.meta?.totalPages || 1;
 
@@ -36,6 +44,8 @@ export const JobBoardPage = () => {
             await axiosPost('jobs/application', { job: job._id }, true);
             toast.success(`Application submitted for ${job.job_title}`);
             refetchJobs();
+            queryClient.invalidateQueries({ queryKey: MY_APPLICATIONS_KEY });
+            queryClient.invalidateQueries({ queryKey: ["jobs"] });
         } catch (error) {
             if (error instanceof Error) {
                 toast.error(error.message);
@@ -48,9 +58,12 @@ export const JobBoardPage = () => {
         }
     };
 
-    const handleSelectDepartment = async (dept: string) => {
+    const handleSelectDepartment = async (job: IJob) => {
+        const department = job.department as Department;
+        const dept = department._id;
         try {
             await axiosPost(`assessment/candidate/departments/${dept}`,{},true)
+            if (job._id) rememberAssessmentJob({ jobId: job._id, departmentId: dept, departmentName: department.department_name })
             navigate(`/assessment/${encodeURIComponent(dept)}`);
         } catch (error) {
             toast.error(error.message)
@@ -65,6 +78,8 @@ export const JobBoardPage = () => {
         </div>
         </div>
 
+        <ApplyNudge enabled />
+
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {jobs?.data?.length === 0 ? (
         <div className="text-center py-12 bg-white rounded-xl border border-dashed border-slate-200 col-span-full">
@@ -74,6 +89,8 @@ export const JobBoardPage = () => {
         ) : (<>
             {jobs?.data?.map(job => {
                 const isCertified =  job?.is_certified;
+                const application = applicationFor(job._id);
+                const isApplied = !!job.is_applied || !!application;
                 return (
                 <div 
                     key={job._id} 
@@ -94,7 +111,7 @@ export const JobBoardPage = () => {
                         </div>
                     </div>
 
-                    <p className="text-sm text-slate-500 line-clamp-2 leading-relaxed mb-6 flex-1">
+                    <p className="text-sm text-slate-500 line-clamp-2 leading-relaxed mb-6 flex-1 whitespace-pre-line">
                         {job.job_description}
                     </p>
                     
@@ -105,14 +122,11 @@ export const JobBoardPage = () => {
 
                     <div className="mt-auto flex gap-3">
                         {
-                        job.is_applied ? (
-                            <Button
-                                disabled 
-                                onClick={(e) => { e.stopPropagation(); handleApply(job); }} 
-                                className="flex-1 bg-slate-900 hover:bg-slate-800"
-                            >
+                        isApplied ? (
+                            <div className="flex-1 flex items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 h-9 text-sm font-medium text-slate-700">
                                 Applied
-                            </Button>
+                                {application && <ApplicationStatusChip application={application} />}
+                            </div>
                         ) : isCertified ? (
                             <Button 
                             disabled={applyingJobId === job._id}
@@ -123,7 +137,7 @@ export const JobBoardPage = () => {
                             </Button>
                         ) : (
                             <Button 
-                            onClick={(e) => { e.stopPropagation(); handleSelectDepartment((job.department as Department)._id); }} 
+                            onClick={(e) => { e.stopPropagation(); handleSelectDepartment(job); }} 
                             variant="outline" 
                             className="flex-1 border-indigo-200 text-indigo-700 hover:bg-indigo-50"
                             >
@@ -140,7 +154,7 @@ export const JobBoardPage = () => {
                         </Button>
                     </div>
                     
-                    {!isCertified && (
+                    {!isCertified && !isApplied && (
                         <div className="mt-3 flex items-center justify-center gap-1.5 text-[10px] text-amber-600 font-medium bg-amber-50 py-1.5 rounded-md">
                             <ShieldCheck className="w-3 h-3" />
                             <span>Certification required</span>

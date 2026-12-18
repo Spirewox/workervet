@@ -2,8 +2,9 @@
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { Button } from "../ui/button";
-import { LayoutDashboard, Briefcase, LogOut, ShieldCheck, UserIcon } from "lucide-react";
+import { LayoutDashboard, Briefcase, LogOut, ShieldCheck, UserIcon, UserRoundPen } from "lucide-react";
 import { cn } from "../../lib/utils";
+import { ProfileNudge } from "./ProfileNudge";
 
 export const DashboardLayout = () => {
   const { user, logout } = useAuth();
@@ -12,6 +13,7 @@ export const DashboardLayout = () => {
 
   const isOverview = location.pathname === "/dashboard";
   const isJobs = location.pathname.startsWith("/dashboard/jobs");
+  const isProfile = location.pathname.startsWith("/dashboard/profile");
 
   const handleLogout = () => {
     logout();
@@ -57,6 +59,18 @@ export const DashboardLayout = () => {
                 <Briefcase className="w-4 h-4" />
                 Job Board
               </button>
+              <button
+                onClick={() => navigate("/dashboard/profile")}
+                className={cn(
+                  "px-3 py-2 rounded-md text-sm font-medium flex items-center gap-2",
+                  isProfile
+                    ? "bg-slate-100 text-slate-900"
+                    : "text-slate-500 hover:text-slate-900 hover:bg-slate-50"
+                )}
+              >
+                <UserRoundPen className="w-4 h-4" />
+                My profile
+              </button>
             </nav>
           </div>
 
@@ -100,12 +114,24 @@ export const DashboardLayout = () => {
             >
               <Briefcase className="w-4 h-4" /> Job Board
             </button>
+            <button
+              onClick={() => navigate("/dashboard/profile")}
+              className={cn(
+                "flex-1 py-3 text-sm font-medium flex items-center justify-center gap-2 border-b-2",
+                isProfile
+                  ? "border-slate-900 text-slate-900"
+                  : "border-transparent text-slate-500"
+              )}
+            >
+              <UserRoundPen className="w-4 h-4" /> Profile
+            </button>
         </div>
       </header>
 
 
       {/* 👇 Pages render here */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        {isOverview && <ProfileNudge />}
         <Outlet />
       </main>
     </div>

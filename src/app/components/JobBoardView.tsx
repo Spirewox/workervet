@@ -155,7 +155,7 @@ export const JobBoardView: React.FC = () => {
                   </div>
                 </div>
 
-                <p className="text-sm text-slate-500 line-clamp-2 leading-relaxed mb-6 flex-1">
+                <p className="text-sm text-slate-500 line-clamp-2 leading-relaxed whitespace-pre-line mb-6 flex-1">
                   {job.job_description}
                 </p>
 
