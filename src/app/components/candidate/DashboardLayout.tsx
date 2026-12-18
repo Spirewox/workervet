@@ -2,9 +2,18 @@
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { Button } from "../ui/button";
-import { LayoutDashboard, Briefcase, LogOut, ShieldCheck, UserIcon, UserRoundPen } from "lucide-react";
+import { LayoutDashboard, Briefcase, LogOut, Mail, ShieldCheck, UserIcon, UserRoundPen } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { ProfileNudge } from "./ProfileNudge";
+import { useMyInvitations } from "../../hooks/useInvitations";
+
+/** Count of pending invitations on the Invitations tab (spec 6). */
+const InviteBadge = ({ count }: { count: number }) =>
+  count > 0 ? (
+    <span className="ml-0.5 min-w-5 rounded-full bg-indigo-600 px-1.5 text-[11px] font-semibold leading-5 text-white text-center" aria-label={`${count} pending`}>
+      {count}
+    </span>
+  ) : null;
 
 export const DashboardLayout = () => {
   const { user, logout } = useAuth();
@@ -14,6 +23,9 @@ export const DashboardLayout = () => {
   const isOverview = location.pathname === "/dashboard";
   const isJobs = location.pathname.startsWith("/dashboard/jobs");
   const isProfile = location.pathname.startsWith("/dashboard/profile");
+  const isInvitations = location.pathname.startsWith("/dashboard/invitations");
+  const { data: invitations } = useMyInvitations(!!user?._id);
+  const pendingInvites = invitations?.pending ?? 0;
 
   const handleLogout = () => {
     logout();
@@ -58,6 +70,19 @@ export const DashboardLayout = () => {
               >
                 <Briefcase className="w-4 h-4" />
                 Job Board
+              </button>
+              <button
+                onClick={() => navigate("/dashboard/invitations")}
+                className={cn(
+                  "px-3 py-2 rounded-md text-sm font-medium flex items-center gap-2",
+                  isInvitations
+                    ? "bg-slate-100 text-slate-900"
+                    : "text-slate-500 hover:text-slate-900 hover:bg-slate-50"
+                )}
+              >
+                <Mail className="w-4 h-4" />
+                Invitations
+                <InviteBadge count={pendingInvites} />
               </button>
               <button
                 onClick={() => navigate("/dashboard/profile")}
@@ -113,6 +138,17 @@ export const DashboardLayout = () => {
               )}
             >
               <Briefcase className="w-4 h-4" /> Job Board
+            </button>
+            <button
+              onClick={() => navigate("/dashboard/invitations")}
+              className={cn(
+                "flex-1 py-3 text-sm font-medium flex items-center justify-center gap-1.5 border-b-2",
+                isInvitations
+                  ? "border-slate-900 text-slate-900"
+                  : "border-transparent text-slate-500"
+              )}
+            >
+              <Mail className="w-4 h-4" /> Invites <InviteBadge count={pendingInvites} />
             </button>
             <button
               onClick={() => navigate("/dashboard/profile")}

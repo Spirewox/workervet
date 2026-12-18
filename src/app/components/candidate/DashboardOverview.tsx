@@ -13,6 +13,7 @@ import { toast } from "react-toastify";
 import { formatCountdown, secondsUntil } from "../../lib/questionTime";
 import { MyApplications } from "./MyApplications";
 import { ApplyNudge } from "./ApplyNudge";
+import { PendingInvitations } from "./Invitations";
 
 function InProgressTimeLeft({
   expiresAt,
@@ -89,7 +90,9 @@ export const DashboardOverviewPage = () => {
     </div>
 
     {/* Certified but not applied: passing an assessment is not an application */}
-    <ApplyNudge enabled={!!user?._id} />
+    {/* Spec 6: pending invitations from the hiring team replace the apply nudge for those jobs */}
+    <PendingInvitations enabled={!!user?._id} />
+    <ApplyNudge enabled={!!user?._id} showInvites={false} />
 
     {/* Stats */}
     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

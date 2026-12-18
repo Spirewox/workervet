@@ -24,6 +24,10 @@ export const LoginView: React.FC = () => {
   const { login } = useAuth();
 
   const jobContext = location.state?.job as IJob | undefined;
+  // Spec 6: an invitation link opened while signed out comes back here after login (same-app paths only).
+  const returnTo = typeof location.state?.returnTo === 'string' && /^\/(?!\/)/.test(location.state.returnTo)
+    ? (location.state.returnTo as string)
+    : null;
 
   const [loginStep, setLoginStep] = useState<'email' | 'password'>('email');
   const [loading, setLoading] = useState(false);
@@ -34,8 +38,11 @@ export const LoginView: React.FC = () => {
   const [password, setPassword] = useState('');
 
   const handleAuthSuccess = (user: User) => {
-    login(user);
-    if (jobContext) {
+    const sessionReady = login(user);
+    if (returnTo) {
+      // The page we return to needs the refreshed session, so wait for it (spec 6 invitation links).
+      void Promise.resolve(sessionReady).finally(() => navigate(returnTo, { replace: true }));
+    } else if (jobContext) {
       // Navigate back to the job they were trying to apply for
       navigate(`/jobs/${jobContext?._id}`);
     } else {

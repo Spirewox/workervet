@@ -2,13 +2,15 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
-import { Award, X } from "lucide-react";
+import { Award, Mail, X } from "lucide-react";
 import { Button } from "../ui/button";
 import { useJobs } from "../../hooks/useJobs";
 import { MY_APPLICATIONS_KEY } from "../../hooks/useMyApplications";
 import { IJob } from "../../interface/job.interface";
 import { Department } from "../../interface/settings.interface";
 import { axiosPost } from "../../lib/api";
+import { useMyInvitations } from "../../hooks/useInvitations";
+import { INVITATIONS_PATH } from "./Invitations";
 
 const DISMISSED_KEY = "workervet.applyNudgeDismissed";
 const MAX_SHOWN = 3;
@@ -26,18 +28,29 @@ const departmentName = (job: IJob) => (job.department as Department)?.department
 /**
  * Passing a department assessment is not an application. Reminds certified candidates about each open job in a
  * department they're certified for but haven't applied to. Each card can be dismissed (remembered per browser).
+ * When the hiring team has sent a pending invitation for the job (spec 6), the invite replaces the nudge:
+ * a short "You're invited" card here, or nothing when `showInvites` is false (the dashboard shows full
+ * invitation cards itself).
  */
-export const ApplyNudge = ({ enabled }: { enabled: boolean }) => {
+export const ApplyNudge = ({ enabled, showInvites = true }: { enabled: boolean; showInvites?: boolean }) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: jobs } = useJobs(enabled, { page: 1, limit: 50 });
   const [dismissed, setDismissed] = useState<string[]>(readDismissed);
   const [applyingId, setApplyingId] = useState<string | null>(null);
-
-  const pending = (jobs?.data ?? []).filter(
-    job => job._id && job.is_certified && !job.is_applied && job.is_active !== false && !dismissed.includes(job._id),
+  const { data: invitations } = useMyInvitations(enabled);
+  const invitedJobIds = new Set(
+    (invitations?.data ?? []).filter(i => i.status === "pending" && i.job).map(i => i.job!._id),
   );
-  if (!enabled || pending.length === 0) return null;
+
+  const certifiedNotApplied = (jobs?.data ?? []).filter(
+    job => job._id && job.is_certified && !job.is_applied && job.is_active !== false,
+  );
+  const invited = showInvites ? certifiedNotApplied.filter(job => invitedJobIds.has(job._id!)) : [];
+  const pending = certifiedNotApplied.filter(job => !invitedJobIds.has(job._id!) && !dismissed.includes(job._id!));
+  if (!enabled || pending.length + invited.length === 0) return null;
+  const invitationFor = (jobId: string) =>
+    invitations?.data.find(i => i.status === "pending" && i.job?._id === jobId);
 
   const dismiss = (jobId: string) => {
     const next = [...dismissed, jobId];
@@ -65,6 +78,21 @@ export const ApplyNudge = ({ enabled }: { enabled: boolean }) => {
 
   return (
     <section aria-label="Roles you can apply for" className="space-y-3">
+      {invited.map(job => {
+        const invitation = invitationFor(job._id!);
+        return (
+          <div key={`invite-${job._id}`} className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-indigo-200 bg-indigo-50/70 p-4">
+            <Mail className="hidden sm:block w-5 h-5 text-indigo-600 shrink-0" />
+            <p className="flex-1 text-sm text-indigo-900">
+              The hiring team invited you to {invitation?.type === "interview" ? "interview for" : "apply for"} <strong>{job.job_title}</strong>.
+              Accept or decline the invitation.
+            </p>
+            <Button size="sm" onClick={() => navigate(invitation ? `${INVITATIONS_PATH}/${invitation._id}` : INVITATIONS_PATH)}>
+              View invitation
+            </Button>
+          </div>
+        );
+      })}
       {pending.slice(0, MAX_SHOWN).map(job => (
         <div
           key={job._id}
