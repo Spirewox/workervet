@@ -86,18 +86,53 @@ export const JobBoardView: React.FC = () => {
       {/* Job Grid */}
       <main className="max-w-7xl mx-auto px-6 pb-24">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {jobs?.data?.length === 0 ? (
-            <div className="col-span-full py-24 text-center">
-               <div className="w-12 h-12 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-300">
+          {jobsLoading ? (
+            Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="rounded-2xl border border-slate-100 p-6 space-y-3 animate-pulse">
+                <div className="h-4 w-24 bg-slate-100 rounded" />
+                <div className="h-6 w-3/4 bg-slate-100 rounded" />
+                <div className="h-4 w-full bg-slate-100 rounded" />
+                <div className="h-4 w-5/6 bg-slate-100 rounded" />
+              </div>
+            ))
+          ) : jobs?.data?.length === 0 && searchTerm.trim() ? (
+            <div className="col-span-full py-20 text-center">
+               <div className="w-12 h-12 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-400">
                   <Search className="w-5 h-5" />
                </div>
-               <p className="text-slate-500 font-medium">No roles found matching "{searchTerm}"</p>
-               <button 
-                 onClick={() => setSearchTerm('')} 
-                 className="mt-2 text-sm text-blue-600 hover:text-blue-700 font-medium"
+               <p className="text-slate-900 font-semibold">No roles match “{searchTerm.trim()}”</p>
+               <p className="mt-1 text-sm text-slate-500">Try a different job title, skill or location.</p>
+               <button
+                 onClick={() => setSearchTerm('')}
+                 className="mt-4 text-sm text-blue-600 hover:text-blue-700 font-medium"
                >
-                 Clear filters
+                 Clear search
                </button>
+            </div>
+          ) : jobs?.data?.length === 0 ? (
+            <div className="col-span-full py-20 text-center max-w-md mx-auto">
+               <div className="w-12 h-12 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-400">
+                  <Sparkles className="w-5 h-5" />
+               </div>
+               <p className="text-slate-900 font-semibold text-lg">No open roles right now</p>
+               <p className="mt-2 text-sm text-slate-500 leading-relaxed">
+                 New roles are posted regularly. Create an account and take your department assessment now,
+                 so you're certified and ready to apply the moment a role opens.
+               </p>
+               <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+                 <button
+                   onClick={() => navigate('/register')}
+                   className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-medium hover:bg-slate-800"
+                 >
+                   Create an account
+                 </button>
+                 <button
+                   onClick={handleLogin}
+                   className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                 >
+                   I already have an account
+                 </button>
+               </div>
             </div>
           ) : (
             jobs?.data?.map((job) => (

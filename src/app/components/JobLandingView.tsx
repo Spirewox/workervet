@@ -26,12 +26,16 @@ export const JobLandingView: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  const {data : jobs, isLoading : JobLoading} = useJobs(!!jobId,{job : jobId})
+  const {data : jobs, isLoading : JobLoading, refetch: refetchJob} = useJobs(!!jobId,{job : jobId})
   const [showShare, setShowShare] = useState(false);
   const [startingAssessment, setStartingAssessment] = useState(false);
+  const [applying, setApplying] = useState(false);
+  // Outcomes learned from the server that the cached job may not reflect yet.
+  const [applied, setApplied] = useState(false);
+  const [needsAssessment, setNeedsAssessment] = useState(false);
+  const [closed, setClosed] = useState(false);
 
   const job  = useMemo(()=> jobs?.data?.[0] as IJob,[jobs])
-  console.log(job)
   if (JobLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -49,11 +53,46 @@ export const JobLandingView: React.FC = () => {
     );
   }
 
-  const isUserCertified = job.is_certified
-  
-  const actionLabel = user 
-      ? (isUserCertified ? "Apply Now" : "Take Assessment") 
-      : "Apply Now"; 
+  const isUserCertified = !!job.is_certified && !needsAssessment
+  const isApplied = !!job.is_applied || applied
+  const isClosed = job.is_active === false || closed
+
+  const actionLabel = isClosed
+      ? "No longer accepting applications"
+      : !user
+        ? "Apply Now"
+        : isApplied
+          ? "Applied"
+          : isUserCertified
+            ? (applying ? "Submitting application..." : "Apply Now")
+            : (startingAssessment ? "Starting assessment..." : "Take Assessment");
+
+  const handleApply = async () => {
+    if (!job._id) return;
+    try {
+      setApplying(true);
+      await axiosPost('jobs/application', { job: job._id }, true);
+      setApplied(true);
+      toast.success(`Application submitted for ${job.job_title}`);
+      refetchJob();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      if (/already applied/i.test(message)) {
+        setApplied(true);
+        toast.info('You have already applied for this job.');
+      } else if (/assessment required/i.test(message)) {
+        setNeedsAssessment(true);
+        toast.error("You need to pass this department's assessment before applying.");
+      } else if (/not available/i.test(message)) {
+        setClosed(true);
+        toast.error('This job is no longer accepting applications.');
+      } else {
+        toast.error(message || 'Failed to submit application');
+      }
+    } finally {
+      setApplying(false);
+    }
+  };
 
   const handleAction = async() => {
     if (!user) {
@@ -62,8 +101,10 @@ export const JobLandingView: React.FC = () => {
         return;
     }
     
+    if (isClosed || isApplied) return;
+
     if (isUserCertified) {
-        alert("Application Submitted!");
+        await handleApply();
         return;
     }
 
@@ -147,8 +188,8 @@ export const JobLandingView: React.FC = () => {
 
            <div className="space-y-6">
               <div className="sticky top-24 space-y-6">
-                <Button size="lg" onClick={handleAction} disabled={startingAssessment} className="w-full h-12 text-base shadow-lg shadow-slate-200">
-                    {startingAssessment ? 'Starting assessment...' : actionLabel}
+                <Button size="lg" onClick={handleAction} disabled={startingAssessment || applying || isClosed || (!!user && isApplied)} className="w-full h-12 text-base shadow-lg shadow-slate-200">
+                    {actionLabel}
                 </Button>
                 
                 <button 

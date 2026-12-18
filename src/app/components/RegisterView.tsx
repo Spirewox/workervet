@@ -118,16 +118,19 @@ export const RegisterView: React.FC = () => {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-50/50 p-4">
-      <Card className="w-full max-w-lg shadow-xl border-slate-200">
+      <div className="w-full max-w-lg">
+      {jobContext && (
+        <button
+          type="button"
+          onClick={() => navigate(jobContext._id ? `/jobs/${jobContext._id}` : '/jobs')}
+          className="group mb-3 inline-flex max-w-full items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 transition-colors"
+        >
+          <ChevronLeft className="w-4 h-4 shrink-0 transition-transform group-hover:-translate-x-0.5" />
+          <span className="truncate">Back to {jobContext.job_title}</span>
+        </button>
+      )}
+      <Card className="w-full shadow-xl border-slate-200">
         <CardHeader className="space-y-1 text-center pb-2 relative">
-          {jobContext && (
-            <button
-              onClick={() => navigate('/jobs')}
-              className="absolute top-0 left-0 text-slate-400 hover:text-slate-600 text-xs flex items-center"
-            >
-              <ChevronLeft className="w-3 h-3 mr-1" /> Back
-            </button>
-          )}
           <div className="flex justify-center mb-4">
             <div className="w-12 h-12 bg-slate-900 rounded-lg flex items-center justify-center shadow-lg">
               <ShieldCheck className="w-6 h-6 text-white" />
@@ -271,6 +274,7 @@ export const RegisterView: React.FC = () => {
           )}
         </CardContent>
       </Card>
+      </div>
 
       <div className="absolute bottom-4 text-center w-full">
         <p className="text-xs text-slate-400">Protected by Workervet Academic Integrity Policy.</p>
