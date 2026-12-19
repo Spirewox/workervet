@@ -306,7 +306,7 @@ export const RegisterView: React.FC = () => {
                     <SelectValue placeholder="Select Department..." />
                   </SelectTrigger>
                   <SelectContent>
-                    {departments?.map((d) => (
+                    {departments?.filter((d) => d?.assessment_ready !== false).map((d) => (
                       <SelectItem key={d?._id} value={d?._id}>
                         {d?.department_name}
                       </SelectItem>

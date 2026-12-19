@@ -54,6 +54,9 @@ export interface AssessmentResult {
   max_score : number;
   percentage: number;
   result : "pass" | "fail"
+  /** Spec 3: the pass mark this result was scored under, and the retake policy after a fail. */
+  pass_mark?: number;
+  retake?: import('./lib/retake').RetakeStatus | null;
 }
 
 export interface User {

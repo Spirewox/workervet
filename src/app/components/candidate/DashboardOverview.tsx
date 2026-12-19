@@ -8,8 +8,7 @@ import { IJob } from "../../interface/job.interface";
 import { useCandidateAssessmentList, useCandidateAssessmentMetrics } from "../../hooks/useDashboard";
 import { useAuth } from "../../context/AuthContext";
 import { Department } from "../../interface/settings.interface";
-import { axiosPost } from "../../lib/api";
-import { toast } from "react-toastify";
+import { formatRetakeDate, retakeLine } from "../../lib/retake";
 import { formatCountdown, secondsUntil } from "../../lib/questionTime";
 import { MyApplications } from "./MyApplications";
 import { ApplyNudge } from "./ApplyNudge";
@@ -74,13 +73,9 @@ export const DashboardOverviewPage = () => {
     alert(`Application submitted for ${job?.job_title}!`);
   };
 
-  const handleSelectDepartment = async(dept: string) => {
-    try {
-      await axiosPost(`assessment/candidate/departments/${dept}`,{},true)
-      navigate(`/assessment/${encodeURIComponent(dept)}`);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Unable to start the assessment');
-    }
+  // Spec 3: opens the start page; nothing starts until the candidate presses "Start".
+  const handleSelectDepartment = (dept: string) => {
+    navigate(`/assessment/${encodeURIComponent(dept)}`);
   };
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
@@ -152,7 +147,11 @@ export const DashboardOverviewPage = () => {
             const isPassed = assessment.result == 'pass'
             const timeUp = !!timeUpIds[assessment.assessment_id]
             const inProgress = assessment.status == "in_progress" && !timeUp
-            const canRetake = timeUp || assessment.result == "fail" || assessment.status == "expired"
+            const finishedWithoutPass = timeUp || assessment.result == "fail" || assessment.status == "expired"
+            const retake = assessment.retake
+            const coolingDown = finishedWithoutPass && retake?.reason === 'cooldown' && !!retake.next_attempt_at
+            const outOfAttempts = finishedWithoutPass && retake?.reason === 'max_attempts'
+            const canRetake = finishedWithoutPass && !coolingDown && !outOfAttempts
             const isTarget = user.target_department === assessment.department;
 
             return (
@@ -176,6 +175,10 @@ export const DashboardOverviewPage = () => {
                       <Badge variant="outline">In Progress</Badge>
                     ) : canRetake ? (
                       <Badge variant="warning">Retake Available</Badge>
+                    ) : coolingDown ? (
+                      <Badge variant="outline">Retake {formatRetakeDate(retake!.next_attempt_at!)}</Badge>
+                    ) : outOfAttempts ? (
+                      <Badge variant="outline">No attempts left</Badge>
                     ) :  (
                       <Badge variant="outline">Not Started</Badge>)
                   }
@@ -188,6 +191,9 @@ export const DashboardOverviewPage = () => {
                   ) : timeUp ? (
                     <p className="mt-3 text-sm font-medium text-amber-700">Time is up</p>
                   ) : null}
+                  {finishedWithoutPass && retakeLine(retake) && (
+                    <p className="mt-2 text-sm text-slate-600">{retakeLine(retake)}</p>
+                  )}
                 </CardContent>
                 <CardFooter>
                   {
@@ -199,9 +205,9 @@ export const DashboardOverviewPage = () => {
                       <Button 
                         onClick={() => handleSelectDepartment(assessment.department._id)} 
                         className="w-full"
-                        variant={isTarget ? 'default' : 'outline'}
+                        variant={isTarget && !coolingDown && !outOfAttempts ? 'default' : 'outline'}
                       >
-                        {inProgress ? 'Continue Assessment' : canRetake ? 'Retake Assessment' : 'Start Assessment'}
+                        {inProgress ? 'Continue Assessment' : canRetake ? 'Retake Assessment' : coolingDown || outOfAttempts ? 'View details' : 'Start Assessment'}
                         <ArrowRight className="w-4 h-4 ml-2" />
                       </Button>
                     )

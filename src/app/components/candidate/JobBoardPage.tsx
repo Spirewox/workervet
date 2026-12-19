@@ -62,7 +62,7 @@ export const JobBoardPage = () => {
         const department = job.department as Department;
         const dept = department._id;
         try {
-            await axiosPost(`assessment/candidate/departments/${dept}`,{},true)
+            // Spec 3: opens the start page; the attempt begins on its "Start" button.
             if (job._id) rememberAssessmentJob({ jobId: job._id, departmentId: dept, departmentName: department.department_name })
             navigate(`/assessment/${encodeURIComponent(dept)}`);
         } catch (error) {

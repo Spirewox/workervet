@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { useJobs } from '../hooks/useJobs';
 import { MY_APPLICATIONS_KEY, useMyApplications } from '../hooks/useMyApplications';
 import { assessmentJobFor } from '../lib/assessmentJob';
+import { attemptsLeftText, formatRetakeDate } from '../lib/retake';
 import { axiosPost } from '../lib/api';
 import { MY_APPLICATIONS_PATH } from './candidate/MyApplications';
 import { AssessmentResult } from '../types';
@@ -83,11 +84,21 @@ export const ResultView: React.FC = () => {
     }
   };
 
+  // Spec 3: the exact retake date and attempts left, from the server's retake policy.
+  const retake = result.retake;
+  const retakeText = !retake
+    ? `You can retake the ${department} assessment from your dashboard when a retake is available.`
+    : retake.reason === 'max_attempts'
+      ? `You've used all ${retake.max_attempts} attempts for the ${department} assessment.`
+      : retake.next_attempt_at
+        ? `You can retake the ${department} assessment from ${formatRetakeDate(retake.next_attempt_at)} (${attemptsLeftText(retake)}).`
+        : `You can retake the ${department} assessment from your dashboard (${attemptsLeftText(retake)}).`;
+
   // Based on what is actually true. Passing certifies; it never applies anyone, so say so.
   const next: NextStep = !passed
     ? {
-        title: "What happens next",
-        body: `Your result is saved to your dashboard. You can retake the ${department} assessment from there when a retake is available.` +
+        title: retake?.next_attempt_at ? `Retake from ${formatRetakeDate(retake.next_attempt_at)}` : "What happens next",
+        body: `Your result is saved to your dashboard. ${retakeText}` +
           (jobOpen && !hasApplied ? ` When you pass, you can apply for ${job!.job_title} straight from your result.` : ''),
         primary: { label: "Return to Dashboard", to: "/dashboard" },
         secondary: jobOpen ? { label: `Back to ${job!.job_title}`, to: `/jobs/${jobId}` } : { label: "Browse open roles", to: "/dashboard/jobs" },
@@ -142,7 +153,7 @@ export const ResultView: React.FC = () => {
               <p className="text-slate-500 text-sm">
                 {passed
                   ? `You have demonstrated proficiency in ${result.department_name} workplace scenarios.`
-                  : `You did not meet the passing criteria for ${result.department_name}.`
+                  : `You did not reach the ${result.pass_mark ?? 50}% pass mark for ${result.department_name}.`
                 }
               </p>
             </div>

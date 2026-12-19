@@ -147,7 +147,7 @@ export const JobLandingView: React.FC = () => {
 
     try {
       setStartingAssessment(true);
-      await axiosPost(`assessment/candidate/departments/${departmentId}/`, {}, true);
+      // Spec 3: the assessment page shows the start page; the attempt begins on its "Start" button.
       rememberAssessmentJob({ jobId: job._id!, departmentId, departmentName });
       navigate(`/assessment/${encodeURIComponent(departmentId)}`);
     } catch (error) {

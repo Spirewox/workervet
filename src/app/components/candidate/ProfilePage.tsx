@@ -187,7 +187,7 @@ export const ProfilePage = () => {
               <Label htmlFor="p-dept">Target department</Label>
               <NativeSelect id="p-dept" value={form.target_department} onChange={set("target_department")}>
                 <option value="">Select…</option>
-                {departments?.map((d) => (
+                {departments?.filter((d) => d.assessment_ready !== false || d._id === form.target_department).map((d) => (
                   <option key={d._id} value={d._id}>
                     {d.department_name}
                   </option>
