@@ -19,7 +19,8 @@ import { ShieldCheck, ChevronLeft, Briefcase, LogIn } from "./brand/icons";
 import { useDepartments } from '../hooks/useSettings';
 import { LoaderMark } from './brand/Loader';
 import { axiosPost } from '../lib/api';
-import { toast } from 'sonner';
+import { toast } from 'react-toastify';
+import { PHONE_HELP, fullPhone } from '../lib/phone';
 import { IJob } from '../interface/job.interface';
 import { Department } from '../interface/settings.interface';
 
@@ -37,6 +38,7 @@ export const RegisterView: React.FC = () => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [phoneWrong, setPhoneWrong] = useState(false);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [department, setDepartment] = useState<string>((jobContext?.department as Department)?._id || '');
@@ -66,6 +68,14 @@ export const RegisterView: React.FC = () => {
     e.preventDefault();
     setError(null);
 
+    // The HR team calls and messages candidates on this number, so it has to be whole.
+    const number = fullPhone(phone);
+    setPhoneWrong(!number);
+    if (!number) {
+      document.getElementById('phone')?.focus();
+      return;
+    }
+
     if (password !== confirmPassword) {
       setError('Passwords do not match.');
       return;
@@ -93,6 +103,7 @@ export const RegisterView: React.FC = () => {
         {
           full_name: name,
           email,
+          phone: `+${number}`,
           password,
           target_department: department,
           cv: { filename: file_name || `${name}'s cv`, url: secure_url },
@@ -122,7 +133,7 @@ export const RegisterView: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background/50 p-4">
+    <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-background/50 p-4">
       <Card className="w-full max-w-lg shadow-xl border-border">
         <CardHeader className="space-y-1 text-left pb-2 relative">
           {jobContext && (
@@ -161,11 +172,17 @@ export const RegisterView: React.FC = () => {
                 <Input
                   id="phone"
                   type="tel"
-                  placeholder="0800 000 0000"
+                  autoComplete="tel"
+                  placeholder="0803 000 0001"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={(e) => { setPhone(e.target.value); setPhoneWrong(false); }}
+                  aria-invalid={phoneWrong}
+                  aria-describedby="phone-note"
                   required
                 />
+                <p id="phone-note" role={phoneWrong ? 'alert' : undefined} className={`text-sm ${phoneWrong ? 'text-destructive' : 'text-muted-foreground'}`}>
+                  {phoneWrong ? PHONE_HELP : 'We call or message you here about interviews.'}
+                </p>
               </div>
             </div>
 
@@ -261,7 +278,7 @@ export const RegisterView: React.FC = () => {
         </CardContent>
       </Card>
 
-      <div className="absolute bottom-4 text-left w-full">
+      <div className="text-left w-full max-w-lg">
         <p className="text-xs text-muted-foreground">Protected by Workervet Academic Integrity Policy.</p>
       </div>
     </div>

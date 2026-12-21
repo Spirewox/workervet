@@ -9,6 +9,7 @@ import { Input } from "../ui/input";
 import { Textarea } from "../ui/textarea";
 import { useAuth } from "../../context/AuthContext";
 import { uploadCv, useProfile, useSaveProfile } from "../../hooks/useProfile";
+import { PHONE_HELP, fullPhone } from "../../lib/phone";
 import { emptyProfile, type CandidateProfile } from "../../interface/profile.interface";
 
 const CV_TYPES = /\.(pdf|docx?)$/i;
@@ -94,14 +95,17 @@ export const ProfilePage = () => {
   const set = (patch: Partial<CandidateProfile>) => setDraft((d) => ({ ...d, ...patch }));
   const linkedInError = draft.linkedin && !isLinkedIn(draft.linkedin) ? "Use the address of your LinkedIn page, such as linkedin.com/in/your-name." : undefined;
   const badLink = draft.links.findIndex((l) => l.url && !safeUrl(tidyUrl(l.url)));
+  const phoneError = draft.phone.trim() && !fullPhone(draft.phone) ? PHONE_HELP : undefined;
   const changed = saved !== JSON.stringify(draft);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (linkedInError || badLink >= 0) return toast.error("One of your links is not a web address. Correct it, then save.");
+    if (phoneError) return toast.error("Your phone number is not whole. Correct it, then save.");
     // Rows left empty are not kept.
     const next: CandidateProfile = {
       ...draft,
+      phone: draft.phone.trim() ? `+${fullPhone(draft.phone)}` : "",
       linkedin: tidyUrl(draft.linkedin),
       links: draft.links.filter((l) => l.url.trim()).map((l) => ({ label: l.label.trim(), url: tidyUrl(l.url) })),
       experience: draft.experience.filter((w) => w.role.trim() || w.employer.trim()),
@@ -135,6 +139,7 @@ export const ProfilePage = () => {
   const parts: [string, boolean][] = [
     ["Headline", !!draft.headline.trim()],
     ["About you", !!draft.about.trim()],
+    ["Phone", !!draft.phone.trim() && !phoneError],
     ["CV", !!draft.cv],
     ["LinkedIn", !!draft.linkedin && !linkedInError],
     ["Work history", draft.experience.some((w) => w.role.trim())],
@@ -176,7 +181,7 @@ export const ProfilePage = () => {
               <Field label="About you" className="sm:col-span-2" hint={`${draft.about.length} of 600 characters`}>
                 {(id, by) => <Textarea id={id} aria-describedby={by} maxLength={600} rows={5} value={draft.about} onChange={(e) => set({ about: e.target.value })} />}
               </Field>
-              <Field label="Phone">{(id) => <Input id={id} type="tel" autoComplete="tel" value={draft.phone} onChange={(e) => set({ phone: e.target.value })} />}</Field>
+              <Field label="Phone" error={phoneError} hint="The HR team calls or messages you here about interviews.">{(id, by) => <Input id={id} aria-describedby={by} aria-invalid={!!phoneError} type="tel" autoComplete="tel" value={draft.phone} onChange={(e) => set({ phone: e.target.value })} />}</Field>
               <Field label="Town or city">{(id) => <Input id={id} autoComplete="address-level2" value={draft.location} onChange={(e) => set({ location: e.target.value })} />}</Field>
             </div>
           </Section>

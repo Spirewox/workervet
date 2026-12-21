@@ -693,6 +693,12 @@ const resolve = (config: InternalAxiosRequestConfig): unknown | undefined => {
     if (path === "auth/candidate/check") {
       return { signedUp: true };
     }
+    if (path === "users/candidate") {
+      const { full_name, email, phone } = body as Record<string, string>;
+      Object.assign(user, { full_name, email, phone });
+      profile = { ...profile, phone };
+      return user;
+    }
     if (path === "auth/candidate/login") {
       const email = typeof body.email === "string" && body.email ? body.email : user.email;
       return { user: { ...user, email } };
