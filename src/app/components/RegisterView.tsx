@@ -138,7 +138,7 @@ export const RegisterView: React.FC = () => {
               <ChevronLeft className="w-3 h-3 mr-1" /> Back
             </button>
           )}
-          <div className="flex justify-center mb-4">
+          <div className="mb-4">
             <LogoMark className="h-12" />
           </div>
           <CardTitle className="text-2xl">{renderTitle()}</CardTitle>

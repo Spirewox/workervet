@@ -120,11 +120,11 @@ export const LoginView: React.FC = () => {
               <ChevronLeft className="w-3 h-3 mr-1" /> Back
             </button>
           )}
-          <div className="flex justify-center mb-4">
+          <div className="mb-4">
             <LogoMark className="h-12" />
           </div>
           <CardTitle className="text-2xl">{renderTitle()}</CardTitle>
-          <CardDescription>Enter your credentials to access your dashboard.</CardDescription>
+          <CardDescription>Sign in to see your tests, certificates and applications.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSignInFlow} className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">

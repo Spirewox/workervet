@@ -4,8 +4,21 @@
     {
       "name": "workervet",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["dev"],
+      "runtimeArgs": [
+        "dev"
+      ],
       "port": 5173,
+      "autoPort": true
+    },
+    {
+      "name": "workervet-admin",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--dir",
+        "/Users/jephaletan/Projects/Other Products/worker-vet-admin",
+        "dev"
+      ],
+      "port": 5174,
       "autoPort": true
     }
   ]

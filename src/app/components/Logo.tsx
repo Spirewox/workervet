@@ -1,10 +1,26 @@
 // Workervet logo — always the brand file, never typed text or a drawn mark.
 import primary from "@/wv/logo/primary.svg";
-import symbol from "@/wv/logo/png/symbol.png";
+import symbolUrl from "@/wv/logo/symbol.svg";
 
-// The symbol alone (auth pages, favicons-in-page).
+// The symbol alone (auth pages). The file is a currentColor mask, so it is
+// tinted Vet Blue via mask-image rather than drawn.
 export const LogoMark = ({ className = "h-8" }: { className?: string }) => (
-  <img src={symbol} alt="Workervet" className={className} />
+  <span
+    role="img"
+    aria-label="Workervet"
+    className={`inline-block bg-primary ${className}`}
+    style={{
+      aspectRatio: "1 / 1",
+      maskImage: `url("${symbolUrl}")`,
+      maskRepeat: "no-repeat",
+      maskSize: "contain",
+      maskPosition: "center",
+      WebkitMaskImage: `url("${symbolUrl}")`,
+      WebkitMaskRepeat: "no-repeat",
+      WebkitMaskSize: "contain",
+      WebkitMaskPosition: "center",
+    }}
+  />
 );
 
 // The full lockup. `sub` renders a small qualifier beside the name.
