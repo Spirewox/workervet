@@ -49,7 +49,7 @@ export const DashboardLayout = () => {
       {/* Brand: the logo alone, on the margin */}
       <div className="flex items-start px-3 pt-1 shrink-0">
         <Logo className="h-7" />
-        <button onClick={() => setMobileOpen(false)} className="md:hidden ml-auto text-muted-foreground hover:text-foreground-secondary" aria-label="Close menu">
+        <button onClick={() => setMobileOpen(false)} className="lg:hidden ml-auto text-muted-foreground hover:text-foreground-secondary" aria-label="Close menu">
           <X className="w-5 h-5" />
         </button>
       </div>
@@ -109,13 +109,13 @@ export const DashboardLayout = () => {
   return (
     <div className="min-h-screen bg-background/60">
       {/* Desktop sidebar */}
-      <aside className="hidden md:flex md:flex-col md:fixed md:inset-y-0 md:left-0 z-30">
+      <aside className="hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 z-30">
         {Sidebar}
       </aside>
 
       {/* Mobile drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-40 md:hidden">
+        <div className="fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-commit/40 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
           <aside className="absolute inset-y-0 left-0 z-50 animate-in slide-in-from-left duration-200">
             {Sidebar}
@@ -124,13 +124,13 @@ export const DashboardLayout = () => {
       )}
 
       {/* Main column */}
-      <div className="md:pl-64 min-w-0">
+      <div className="lg:pl-64 min-w-0">
         {/* Top bar */}
         <header className="h-16 bg-white/80 backdrop-blur-xl border-b border-border sticky top-0 z-20 flex items-center gap-3 px-4 sm:px-6">
-          <button onClick={() => setMobileOpen(true)} className="md:hidden text-muted-foreground hover:text-foreground" aria-label="Open menu">
+          <button onClick={() => setMobileOpen(true)} className="lg:hidden text-muted-foreground hover:text-foreground" aria-label="Open menu">
             <Menu className="w-5 h-5" />
           </button>
-          <Logo className="h-6 md:hidden" />
+          <Logo className="h-6 lg:hidden" />
           <div className="relative flex-1 max-w-sm hidden sm:block">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
             <input

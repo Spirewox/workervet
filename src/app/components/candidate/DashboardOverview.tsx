@@ -98,7 +98,7 @@ export const DashboardOverviewPage = () => {
     </div>
 
     {/* Stats */}
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6">
       <StatTile label="Tests passed" value={metric?.assessments_passed ?? 0} sub="On record" plate />
       <StatTile label="Certificates earned" value={metric?.departments_verified ?? 0} sub="Departments verified" />
       <StatTile label="Tests to take" value={metric?.active_assessments ?? 0} sub="Waiting in your queue" />
@@ -119,7 +119,7 @@ export const DashboardOverviewPage = () => {
             </Button>
           </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
           {assessments?.map((assessment) => {
             const isPassed = assessment.result == 'pass'
             const isFailed = !isPassed && (assessment?.result == "fail" || assessment?.status == "expired")
