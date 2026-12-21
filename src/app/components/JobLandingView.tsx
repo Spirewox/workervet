@@ -110,7 +110,7 @@ export const JobLandingView: React.FC = () => {
         </div>
       </nav>
 
-      <div className="max-w-3xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="max-w-3xl mx-auto">
         {/* Header Section */}
         <div className="mb-10">
            <div className="flex items-center gap-3 mb-6">

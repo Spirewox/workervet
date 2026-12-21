@@ -49,17 +49,17 @@ export const JobBoardView: React.FC = () => {
 
       {/* Hero Section - Framer Style */}
       <div className="pt-32 pb-16 px-6 max-w-7xl mx-auto text-left">
-         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-background border border-border text-[11px] font-medium text-foreground-secondary mb-8 uppercase tracking-wider animate-in fade-in slide-in-from-bottom-4 duration-700">
+         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-background border border-border text-[11px] font-medium text-foreground-secondary mb-8 uppercase tracking-wider">
             <Sparkles className="w-3 h-3 text-primary" />
             <span>Character, on record</span>
          </div>
          
-         <h1 className="font-display font-extrabold text-h1 md:text-hero tracking-display leading-display text-foreground mb-6 animate-in fade-in slide-in-from-bottom-6 duration-700 delay-100">
+         <h1 className="font-display font-extrabold text-h1 md:text-hero tracking-display leading-display text-foreground mb-6 delay-100">
             Hire for character,<br />
             <span className="text-primary">not just competence.</span>
          </h1>
          
-         <p className="text-lg text-muted-foreground max-w-xl mb-10 leading-relaxed animate-in fade-in slide-in-from-bottom-8 duration-700 delay-200">
+         <p className="text-lg text-muted-foreground max-w-xl mb-10 leading-relaxed delay-200">
              Take the test, get certified for character, and apply with your
              certificate. Everyone who applies has already passed.
          </p>

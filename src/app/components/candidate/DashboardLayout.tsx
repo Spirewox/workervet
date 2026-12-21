@@ -127,9 +127,10 @@ export const DashboardLayout = () => {
       <div className="md:pl-64 min-w-0">
         {/* Top bar */}
         <header className="h-16 bg-white/80 backdrop-blur-xl border-b border-border sticky top-0 z-20 flex items-center gap-3 px-4 sm:px-6">
-          <button onClick={() => setMobileOpen(true)} className="md:hidden text-muted-foreground hover:text-foreground">
+          <button onClick={() => setMobileOpen(true)} className="md:hidden text-muted-foreground hover:text-foreground" aria-label="Open menu">
             <Menu className="w-5 h-5" />
           </button>
+          <Logo className="h-6 md:hidden" />
           <div className="relative flex-1 max-w-sm hidden sm:block">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
             <input

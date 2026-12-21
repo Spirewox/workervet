@@ -186,7 +186,7 @@ export const TrainingCourse = ({
 
   if (!unlocked) {
     return (
-      <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
+      <div className="space-y-6">
         {BackLink}
         <div className="max-w-2xl mx-auto bg-white rounded-xl border border-border overflow-hidden">
           <div className="bg-commit text-white p-8 text-left">
@@ -240,7 +240,7 @@ export const TrainingCourse = ({
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
+    <div className="space-y-6">
       <button
         onClick={onBack}
         className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"

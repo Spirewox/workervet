@@ -25,7 +25,7 @@ export const ShareJobModal: React.FC<{ job: IJob; onClose: () => void }> = ({ jo
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-commit/50 backdrop-blur-sm p-4 animate-in fade-in duration-200" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-commit/50 backdrop-blur-sm p-4" onClick={onClose}>
       <div className="bg-white rounded-xl shadow-2xl w-full max-md overflow-hidden animate-in zoom-in-95 duration-200" onClick={e => e.stopPropagation()}>
         <div className="p-6 border-b border-border flex justify-between items-center bg-background/50">
            <h3 className="text-lg font-bold text-foreground">Share this position</h3>

@@ -90,7 +90,7 @@ export const DashboardOverviewPage = () => {
     navigate(`/assessment/${encodeURIComponent(dept)}`);
   };
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
+    <div className="space-y-8">
       <div>
         <p className="text-label tracking-label uppercase font-semibold text-muted-foreground">Your record</p>
         <h1 className="font-display font-extrabold text-h2 tracking-display leading-display text-foreground mt-1">Dashboard.</h1>

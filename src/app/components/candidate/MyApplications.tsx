@@ -310,7 +310,7 @@ export const MyApplicationsPage = () => {
     assessmentByDept.get(departmentId(application.job?.department) ?? "");
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
+    <div className="space-y-6">
       <div>
         <p className="text-label tracking-label uppercase font-semibold text-muted-foreground">On record</p>
         <h1 className="font-display font-extrabold text-h2 tracking-display leading-display text-foreground mt-1">My applications.</h1>

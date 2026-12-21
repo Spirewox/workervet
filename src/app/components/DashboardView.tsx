@@ -149,7 +149,7 @@ export const DashboardView: React.FC = () => {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         
         {activeTab === 'overview' && (
-          <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
+          <div className="space-y-8">
              <div>
                <h1 className="text-3xl font-bold tracking-tight text-foreground">Dashboard</h1>
                <p className="text-muted-foreground">Track your progress and certified skills.</p>
@@ -264,7 +264,7 @@ export const DashboardView: React.FC = () => {
 
         {/* Job Board Tab Content */}
         {activeTab === 'jobs' && (
-           <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
+           <div className="space-y-6">
              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                <div>
                  <h1 className="text-3xl font-bold tracking-tight text-foreground">Job Board</h1>
@@ -338,7 +338,7 @@ export const DashboardView: React.FC = () => {
                         </div>
                         
                         {!isCertified && (
-                           <div className="mt-3 flex items-center justify-center gap-1.5 text-[10px] text-(--wv-status-waiting) font-medium bg-muted py-1.5 rounded-md">
+                           <div className="mt-3 flex items-center justify-center gap-1.5 text-[10px] text-foreground-secondary font-medium bg-muted py-1.5 rounded-md">
                               <ShieldCheck className="w-3 h-3" />
                               <span>Certification required</span>
                            </div>

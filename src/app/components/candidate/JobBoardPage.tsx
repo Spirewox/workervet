@@ -85,7 +85,7 @@ export const JobBoardPage = () => {
         }
     };
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
+    <div className="space-y-6">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
             <h1 className="text-3xl font-bold tracking-tight text-foreground">Job Board</h1>
@@ -206,7 +206,7 @@ export const JobBoardPage = () => {
                     </div>
                     
                     {!isCertified && (
-                        <div className="mt-3 flex items-center justify-center gap-1.5 text-[10px] text-(--wv-status-waiting) font-medium bg-muted py-1.5 rounded-md">
+                        <div className="mt-3 flex items-center justify-center gap-1.5 text-[10px] text-foreground-secondary font-medium bg-muted py-1.5 rounded-md">
                             <ShieldCheck className="w-3 h-3" />
                             <span>Certification required</span>
                         </div>

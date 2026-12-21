@@ -20,14 +20,6 @@ import { TrainingCourse } from "./TrainingCourse";
 
 const PASS_THRESHOLD = 70;
 
-const scoreTone = (percentage: number) => {
-  if (percentage >= PASS_THRESHOLD)
-    return { text: "text-(--wv-status-passed)", bar: "[&_[data-slot=progress-indicator]]:bg-status-passed" };
-  if (percentage >= 40)
-    return { text: "text-(--wv-status-waiting)", bar: "[&_[data-slot=progress-indicator]]:bg-status-waiting" };
-  return { text: "text-destructive", bar: "[&_[data-slot=progress-indicator]]:bg-destructive" };
-};
-
 const TrainingCard = ({
   skill,
   unlocked,
@@ -38,14 +30,13 @@ const TrainingCard = ({
   onStart: () => void;
 }) => {
   const pct = skill.percentage ?? 0;
-  const tone = scoreTone(pct);
   const course = getTrainingCourse(skill.skill_name);
 
   return (
     <div className="bg-white rounded-xl border border-border p-6 flex flex-col">
       <div className="flex items-center gap-3">
         <div className="w-11 h-11 rounded-lg bg-muted flex items-center justify-center shrink-0">
-          <BookOpen className="w-5 h-5 text-destructive" />
+          <BookOpen className="w-5 h-5 text-primary" />
         </div>
         <div className="min-w-0">
           <h3 className="font-semibold text-foreground leading-snug">{course.title}</h3>
@@ -58,9 +49,9 @@ const TrainingCard = ({
       <div className="mt-4">
         <div className="flex items-center justify-between text-xs mb-1.5">
           <span className="font-medium text-muted-foreground">Your score</span>
-          <span className={`font-bold ${tone.text}`}>{pct}%</span>
+          <span className="font-bold text-foreground tabular-nums">{pct}%</span>
         </div>
-        <Progress value={pct} className={tone.bar} />
+        <Progress value={pct} className="h-1.5" />
       </div>
 
       <div className="flex items-center justify-between gap-2 flex-wrap mt-3">
@@ -72,10 +63,10 @@ const TrainingCard = ({
         </div>
         {unlocked ? (
           <Badge variant="success" className="gap-1">
-            <CheckCircle2 className="w-3 h-3" /> Unlocked
+            <CheckCircle2 className="w-3 h-3" /> Purchased
           </Badge>
         ) : (
-          <Badge variant="outline" className="gap-1 border-border text-(--wv-status-waiting) bg-muted">
+          <Badge variant="outline" className="gap-1">
             <Lock className="w-3 h-3" /> {formatPrice()}
           </Badge>
         )}
@@ -106,7 +97,7 @@ export const TrainingCenterPage = () => {
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
+    <div className="space-y-6">
       <div>
         <p className="text-label tracking-label uppercase font-semibold text-muted-foreground">The way back</p>
         <h1 className="font-display font-extrabold text-h2 tracking-display leading-display text-foreground mt-1">Training centre.</h1>
@@ -139,7 +130,7 @@ export const TrainingCenterPage = () => {
         </div>
       ) : (
         <>
-          <div className="rounded-xl bg-muted border border-border px-4 py-3 text-sm text-(--wv-status-waiting)">
+          <div className="rounded-control bg-muted border border-border px-4 py-3 text-sm text-foreground-secondary">
             You have <span className="font-semibold">{weak.length}</span> trait
             {weak.length === 1 ? "" : "s"} below the {PASS_THRESHOLD}% pass mark. Work through the
             courses below before your retake.
