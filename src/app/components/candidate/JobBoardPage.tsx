@@ -103,7 +103,7 @@ export const JobBoardPage = () => {
   return (
     <div className="space-y-6">
         <PageHead icon="jobs" label="Open roles" title="Job board.">
-            Every role here hires on character. The test comes with the job.
+            Pass the test for a job, then apply with your certificate.
         </PageHead>
 
         <FilterPanel

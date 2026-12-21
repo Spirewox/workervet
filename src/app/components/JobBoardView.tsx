@@ -59,13 +59,13 @@ export const JobBoardView: React.FC = () => {
          <p className="text-label tracking-label uppercase font-semibold text-muted-foreground mb-4">Character, on record</p>
          
          <h1 className="font-display font-extrabold text-h1 md:text-hero tracking-display leading-display text-foreground mb-6 delay-100">
-            Hire for character,<br />
+            Get hired for character,<br />
             <span className="text-primary">not just competence.</span>
          </h1>
          
          <p className="text-lg text-muted-foreground max-w-xl mb-10 leading-relaxed delay-200">
-             Take the test, get certified for character, and apply with your
-             certificate. Everyone who applies has already passed.
+             Find a job, take its character test, and apply with your
+             certificate. Employers see that you passed before they meet you.
          </p>
 
          {/* Minimal Search */}
@@ -74,7 +74,7 @@ export const JobBoardView: React.FC = () => {
                  <Search className="absolute left-4 w-5 h-5 text-muted-foreground pointer-events-none" />
                  <input 
                      type="text" 
-                     placeholder="Search roles..." 
+                     placeholder="Search jobs" 
                      className="w-full pl-12 pr-4 py-4 bg-background border border-transparent hover:border-border focus:border-primary focus:bg-card rounded-control text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-4 focus:ring-ring/20 transition-all shadow-sm"
                      value={searchTerm}
                      onChange={(e) => setSearchTerm(e.target.value)}

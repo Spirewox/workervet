@@ -112,7 +112,7 @@ export const RegisterView: React.FC = () => {
       );
 
       handleAuthSuccess(user);
-      toast.success('Candidate account created successfully');
+      toast.success('Your account is ready.');
     } catch (err: any) {
       console.error(err);
       toast.error(err.message);
