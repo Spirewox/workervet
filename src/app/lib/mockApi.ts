@@ -717,6 +717,7 @@ const resolve = (config: InternalAxiosRequestConfig): unknown | undefined => {
     }
     if (path === "users/candidate/profile") {
       profile = { ...profile, ...body, updated_at: new Date().toString() };
+      if (typeof body.phone === "string") user.phone = body.phone;
       return profile;
     }
     if (path === "uploads/cv") {

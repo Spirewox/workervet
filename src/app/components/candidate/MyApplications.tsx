@@ -22,6 +22,7 @@ import {
 } from "../../hooks/useApplications";
 import { useCandidateAssessmentList } from "../../hooks/useDashboard";
 import { useCandidateSkills } from "../../hooks/useCandidates";
+import { PhonePrompt } from "./PhonePrompt";
 import { TestNextSteps, TraitMarks } from "./TestOutcome";
 import {
   Pagination,
@@ -267,6 +268,8 @@ export const MyApplicationsPage = () => {
       <PageHead icon="document" label="On record" title="My applications.">
         Each application, with the test result behind it.
       </PageHead>
+
+      <PhonePrompt />
 
       <SkillProfilePanel />
 

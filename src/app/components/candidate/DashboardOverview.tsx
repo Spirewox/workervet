@@ -14,6 +14,7 @@ import { Badge } from "../ui/badge";
 import { Progress } from "../ui/progress";
 import { useCandidateAssessmentList, useCandidateAssessmentMetrics, type CandidateAssessmentListRes } from "../../hooks/useDashboard";
 import { MyInterviews } from "./InterviewCard";
+import { PhonePrompt } from "./PhonePrompt";
 import { TestNextSteps, TraitMarks } from "./TestOutcome";
 import { passedTraits } from "../../lib/traits";
 import { useAuth } from "../../context/AuthContext";
@@ -152,6 +153,7 @@ export const DashboardOverviewPage = () => {
       <PageHead icon="results" label="Your record" title="Dashboard.">Your tests, certificates and training.</PageHead>
 
       <MyInterviews enabled={!!user?._id} />
+      <PhonePrompt />
 
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6">
