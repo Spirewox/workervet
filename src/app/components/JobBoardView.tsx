@@ -33,14 +33,14 @@ export const JobBoardView: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 font-sans selection:bg-slate-100">
+    <div className="min-h-screen bg-white text-foreground font-sans selection:bg-muted">
       {/* Navigation - Minimal */}
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-xl border-b border-slate-100/50">
+      <nav className="fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-xl border-b border-border/50">
         <div className="max-w-7xl mx-auto px-6 h-16 flex justify-between items-center">
-          <Logo markClass="w-6 h-6" textClass="text-sm" />
+          <Logo className="h-6" />
           <button 
             onClick={handleLogin} 
-            className="text-xs font-medium text-slate-500 hover:text-slate-900 transition-colors flex items-center gap-1.5"
+            className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5"
           >
             <Lock className="w-3 h-3" /> Login
           </button>
@@ -48,30 +48,30 @@ export const JobBoardView: React.FC = () => {
       </nav>
 
       {/* Hero Section - Framer Style */}
-      <div className="pt-32 pb-16 px-6 max-w-7xl mx-auto text-center">
-         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-50 border border-slate-100 text-[11px] font-medium text-slate-600 mb-8 uppercase tracking-wider animate-in fade-in slide-in-from-bottom-4 duration-700">
-            <Sparkles className="w-3 h-3 text-blue-500" />
-            <span>Verified Assessment Platform</span>
+      <div className="pt-32 pb-16 px-6 max-w-7xl mx-auto text-left">
+         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-background border border-border text-[11px] font-medium text-foreground-secondary mb-8 uppercase tracking-wider animate-in fade-in slide-in-from-bottom-4 duration-700">
+            <Sparkles className="w-3 h-3 text-primary" />
+            <span>Character, on record</span>
          </div>
          
-         <h1 className="text-5xl md:text-7xl font-bold tracking-tighter text-slate-900 mb-6 leading-[0.95] animate-in fade-in slide-in-from-bottom-6 duration-700 delay-100">
-            Find a job that is <br />
-            <span className="text-blue-600">truly rewarding.</span>
+         <h1 className="font-display font-extrabold text-h1 md:text-hero tracking-display leading-display text-foreground mb-6 animate-in fade-in slide-in-from-bottom-6 duration-700 delay-100">
+            Hire for character,<br />
+            <span className="text-primary">not just competence.</span>
          </h1>
          
-         <p className="text-lg text-slate-500 max-w-xl mx-auto mb-10 leading-relaxed animate-in fade-in slide-in-from-bottom-8 duration-700 delay-200">
-             Showcase your integrity and communication skills to top employers. 
-             Take the assessment, stand out, and get hired.
+         <p className="text-lg text-muted-foreground max-w-xl mb-10 leading-relaxed animate-in fade-in slide-in-from-bottom-8 duration-700 delay-200">
+             Take the test, get certified for character, and apply with your
+             certificate. Everyone who applies has already passed.
          </p>
 
          {/* Minimal Search */}
-         <div className="max-w-md mx-auto relative group animate-in fade-in zoom-in duration-700 delay-300">
+         <div className="max-w-md relative group animate-in fade-in zoom-in duration-700 delay-300">
              <div className="relative flex items-center">
-                 <Search className="absolute left-4 w-5 h-5 text-slate-400 pointer-events-none" />
+                 <Search className="absolute left-4 w-5 h-5 text-muted-foreground pointer-events-none" />
                  <input 
                      type="text" 
                      placeholder="Search roles..." 
-                     className="w-full pl-12 pr-4 py-4 bg-slate-50 border border-transparent hover:border-slate-200 focus:border-blue-400 focus:bg-white rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-blue-100 transition-all shadow-sm"
+                     className="w-full pl-12 pr-4 py-4 bg-background border border-transparent hover:border-border focus:border-primary focus:bg-card rounded-control text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-4 focus:ring-ring/20 transition-all shadow-sm"
                      value={searchTerm}
                      onChange={(e) => setSearchTerm(e.target.value)}
                  />
@@ -83,14 +83,14 @@ export const JobBoardView: React.FC = () => {
       <main className="max-w-7xl mx-auto px-6 pb-24">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {jobs?.data?.length === 0 ? (
-            <div className="col-span-full py-24 text-center">
-               <div className="w-12 h-12 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-300">
+            <div className="col-span-full py-24 text-left">
+               <div className="w-12 h-12 bg-background rounded-full flex items-center justify-center mb-4 text-muted-foreground">
                   <Search className="w-5 h-5" />
                </div>
-               <p className="text-slate-500 font-medium">No roles found matching "{searchTerm}"</p>
+               <p className="text-muted-foreground font-medium">No roles found matching "{searchTerm}"</p>
                <button 
                  onClick={() => setSearchTerm('')} 
-                 className="mt-2 text-sm text-blue-600 hover:text-blue-700 font-medium"
+                 className="mt-2 text-sm text-primary hover:text-primary font-medium"
                >
                  Clear filters
                </button>
@@ -99,29 +99,29 @@ export const JobBoardView: React.FC = () => {
             jobs?.data?.map((job) => (
               <div 
                 key={job?._id} 
-                className="group bg-white rounded-xl border border-slate-100 p-6 hover:border-slate-200 hover:shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-300 cursor-pointer flex flex-col items-start relative overflow-hidden"
+                className="group bg-card rounded-card border border-border p-6 hover:border-border hover:shadow-raised transition-all duration-300 cursor-pointer flex flex-col items-start relative overflow-hidden"
                 onClick={() => handleSelectJob(job._id)}
               >
                 <div className="flex justify-between items-start w-full mb-4">
                   <div className="flex items-center gap-3">
-                     <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center text-blue-700 font-bold text-sm border border-blue-100">
+                     <div className="w-10 h-10 rounded-lg bg-accent flex items-center justify-center text-primary font-bold text-sm border border-border">
                        {(job.department as Department).department_name.substring(0,2).toUpperCase()}
                      </div>
                      <div>
-                       <h3 className="font-semibold text-slate-900 leading-tight group-hover:text-blue-600 transition-colors">
+                       <h3 className="font-semibold text-foreground leading-tight group-hover:text-primary transition-colors">
                          {job.job_title}
                        </h3>
-                       <p className="text-xs text-slate-500 mt-0.5">{(job.department as Department).department_name}</p>
+                       <p className="text-xs text-muted-foreground mt-0.5">{(job.department as Department).department_name}</p>
                      </div>
                   </div>
                 </div>
 
-                <p className="text-sm text-slate-500 line-clamp-2 leading-relaxed mb-6 flex-1">
+                <p className="text-sm text-muted-foreground line-clamp-2 leading-relaxed mb-6 flex-1">
                   {job.job_description}
                 </p>
 
-                <div className="w-full flex items-center justify-between pt-4 border-t border-slate-50 mt-auto">
-                   <div className="flex items-center gap-3 text-xs font-medium text-slate-400">
+                <div className="w-full flex items-center justify-between pt-4 border-t border-border mt-auto">
+                   <div className="flex items-center gap-3 text-xs font-medium text-muted-foreground">
                       <span className="flex items-center gap-1">
                         <MapPin className="w-3 h-3" /> {job.location}
                       </span>
@@ -133,7 +133,7 @@ export const JobBoardView: React.FC = () => {
                    </div>
                    <button 
                       onClick={(e) => { e.stopPropagation(); setJobToShare(job); }}
-                      className="text-slate-300 hover:text-slate-600 transition-colors"
+                      className="text-muted-foreground hover:text-foreground-secondary transition-colors"
                    >
                      <Share2 className="w-4 h-4" />
                    </button>
@@ -145,8 +145,8 @@ export const JobBoardView: React.FC = () => {
       </main>
 
       {/* Minimal Footer */}
-      <footer className="border-t border-slate-100 py-12 text-center">
-         <p className="text-slate-400 text-sm">© {new Date().getFullYear()} Workervet. All rights reserved.</p>
+      <footer className="border-t border-border py-12 text-left">
+         <p className="text-muted-foreground text-sm">© {new Date().getFullYear()} Workervet. All rights reserved.</p>
       </footer>
 
       {jobToShare && (

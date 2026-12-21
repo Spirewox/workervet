@@ -1,3 +1,4 @@
+// wv-ok-file words: "unlocked" below is the API contract's field name, not interface copy
 import { FormEvent, useState } from "react";
 import { Award, Download, CreditCard, Printer, CheckCircle2 } from "lucide-react";
 import { toast } from "react-toastify";
@@ -67,7 +68,7 @@ export const CertificateAction = ({
 
   const buy = () =>
     purchase.mutate(assessmentId, {
-      onSuccess: () => toast.success("Certificate unlocked"),
+      onSuccess: () => toast.success("Certificate issued"),
       onError: (e) => toast.error(e instanceof Error ? e.message : "Payment failed"),
     });
 
@@ -89,9 +90,9 @@ export const CertificateAction = ({
 
   if (!owned) {
     return (
-      <Button className={className} onClick={buy} disabled={purchase.isPending}>
-        <Award className="w-4 h-4 mr-2" />
-        {purchase.isPending ? "Processing..." : `Get Certificate · ${formatPrice(CERTIFICATE_PRICE)}`}
+      <Button variant="outline" className={className} onClick={buy} disabled={purchase.isPending}>
+        <Award className="w-4 h-4" />
+        {purchase.isPending ? "Processing..." : `Get certificate · ${formatPrice(CERTIFICATE_PRICE)}`}
       </Button>
     );
   }
@@ -100,7 +101,7 @@ export const CertificateAction = ({
     <div className={`flex flex-col gap-2 ${className ?? ""}`}>
       <Button
         variant="secondary"
-        className="w-full bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200"
+        className="w-full bg-muted text-(--wv-status-passed) hover:bg-muted border border-border"
         onClick={download}
       >
         <Download className="w-4 h-4 mr-2" /> Download Certificate
@@ -117,7 +118,7 @@ export const CertificateAction = ({
           <DialogHeader>
             <DialogTitle>Request a printed certificate</DialogTitle>
           </DialogHeader>
-          <p className="text-sm text-slate-500 -mt-1">
+          <p className="text-sm text-muted-foreground -mt-1">
             {courseTitle} · a printed, framed certificate shipped to you for{" "}
             {formatPrice(CERTIFICATE_HARDCOPY_FEE)}.
           </p>
@@ -154,7 +155,7 @@ export const CertificateAction = ({
                 </>
               )}
             </Button>
-            <p className="text-[11px] text-slate-400 flex items-center justify-center gap-1.5">
+            <p className="text-[11px] text-muted-foreground flex items-center justify-center gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5" /> Secure checkout · ships in 7–10 days
             </p>
           </form>

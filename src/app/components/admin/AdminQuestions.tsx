@@ -165,8 +165,8 @@ export const AdminQuestionsPage = () => {
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900">Question bank</h1>
-          <p className="text-slate-500">Manage assessment questions by department.</p>
+          <h1 className="text-3xl font-bold text-foreground">Question bank</h1>
+          <p className="text-muted-foreground">Manage assessment questions by department.</p>
         </div>
         <Button onClick={openCreate} disabled={!deptId}>
           <Plus className="w-4 h-4 mr-2" /> New question
@@ -176,7 +176,7 @@ export const AdminQuestionsPage = () => {
       {/* Department selector */}
       <div className="flex flex-wrap gap-2">
         {bankLoading ? (
-          <span className="text-sm text-slate-400">Loading departments…</span>
+          <span className="text-sm text-muted-foreground">Loading departments…</span>
         ) : (
           (bank ?? []).map((d) => (
             <button
@@ -185,12 +185,12 @@ export const AdminQuestionsPage = () => {
               aria-pressed={deptId === d.department_id}
               className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-colors ${
                 deptId === d.department_id
-                  ? "bg-slate-900 text-white border-slate-900"
-                  : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"
+                  ? "bg-commit text-white border-commit"
+                  : "bg-white text-foreground-secondary border-border hover:border-border-strong"
               }`}
             >
               {d.department_name}
-              <span className={`ml-2 text-xs ${deptId === d.department_id ? "text-slate-300" : "text-slate-400"}`}>
+              <span className={`ml-2 text-xs ${deptId === d.department_id ? "text-muted-foreground" : "text-muted-foreground"}`}>
                 {d.question_count}
               </span>
             </button>
@@ -201,9 +201,9 @@ export const AdminQuestionsPage = () => {
       {/* Questions */}
       <div className="space-y-4">
         {qLoading ? (
-          <Card className="p-6 text-sm text-slate-400">Loading questions…</Card>
+          <Card className="p-6 text-sm text-muted-foreground">Loading questions…</Card>
         ) : questions.length === 0 ? (
-          <Card className="p-8 text-center text-slate-400">
+          <Card className="p-8 text-left text-muted-foreground">
             No questions in this department yet.
           </Card>
         ) : (
@@ -213,12 +213,12 @@ export const AdminQuestionsPage = () => {
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
                     <Badge variant="secondary">{skillName(skillId(q.skill_category))}</Badge>
-                    <span className="text-xs text-slate-400">{q.time_seconds}s</span>
+                    <span className="text-xs text-muted-foreground">{q.time_seconds}s</span>
                   </div>
                   {q.scenario ? (
-                    <p className="text-sm text-slate-500 italic mb-1">{q.scenario}</p>
+                    <p className="text-sm text-muted-foreground italic mb-1">{q.scenario}</p>
                   ) : null}
-                  <p className="font-medium text-slate-900">
+                  <p className="font-medium text-foreground">
                     {i + 1}. {q.question_text}
                   </p>
                   <ul className="mt-2 space-y-1">
@@ -227,7 +227,7 @@ export const AdminQuestionsPage = () => {
                       return (
                         <li
                           key={o._id ?? idx}
-                          className={`text-sm flex items-center gap-2 ${correct ? "text-green-700 font-medium" : "text-slate-600"}`}
+                          className={`text-sm flex items-center gap-2 ${correct ? "text-(--wv-status-passed) font-medium" : "text-foreground-secondary"}`}
                         >
                           {correct ? (
                             <Check className="w-3.5 h-3.5 shrink-0" />
@@ -247,7 +247,7 @@ export const AdminQuestionsPage = () => {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="text-red-600 hover:text-red-700"
+                    className="text-destructive hover:text-destructive"
                     onClick={() => setToDelete(q)}
                     aria-label="Delete"
                   >
@@ -335,8 +335,8 @@ export const AdminQuestionsPage = () => {
                     aria-pressed={form.correct_option_index === i}
                     className={`w-6 h-6 rounded-full border flex items-center justify-center shrink-0 ${
                       form.correct_option_index === i
-                        ? "bg-green-600 border-green-600 text-white"
-                        : "border-slate-300 text-transparent hover:border-slate-400"
+                        ? "bg-status-passed border-status-passed text-white"
+                        : "border-border-strong text-transparent hover:border-border-strong"
                     }`}
                   >
                     <Check className="w-3.5 h-3.5" />
@@ -352,7 +352,7 @@ export const AdminQuestionsPage = () => {
                       size="sm"
                       onClick={() => removeOption(i)}
                       aria-label={`Remove option ${i + 1}`}
-                      className="text-slate-400 hover:text-red-600 shrink-0"
+                      className="text-muted-foreground hover:text-destructive shrink-0"
                     >
                       <X className="w-4 h-4" />
                     </Button>

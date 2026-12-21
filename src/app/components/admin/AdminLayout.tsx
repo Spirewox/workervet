@@ -1,6 +1,7 @@
 // AdminLayout.tsx — shell for the /admin surface.
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { Logo } from '../Logo';
 import { Button } from "../ui/button";
 import { LayoutDashboard, Users, Briefcase, ListChecks, Settings, LogOut, ShieldCheck, UserIcon } from "lucide-react";
 import { cn } from "../../lib/utils";
@@ -19,16 +20,13 @@ export const AdminLayout = () => {
   const { pathname } = useLocation();
 
   return (
-    <div className="min-h-screen bg-slate-50/50">
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm">
+    <div className="min-h-screen bg-background/50">
+      <header className="bg-white border-b border-border sticky top-0 z-10 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex justify-between items-center">
           <div className="flex items-center gap-8">
             <div className="flex items-center space-x-2">
-              <div className="w-8 h-8 bg-blue-600 rounded-md flex items-center justify-center">
-                <ShieldCheck className="w-5 h-5 text-white" />
-              </div>
-              <span className="text-lg font-bold text-slate-900 tracking-tight">Workervet</span>
-              <span className="ml-1 text-[10px] uppercase tracking-wider font-semibold text-slate-500 border border-slate-300 rounded px-1.5 py-0.5">
+              <Logo className="h-6" />
+              <span className="ml-1 text-[10px] uppercase tracking-wider font-semibold text-muted-foreground border border-border-strong rounded px-1.5 py-0.5">
                 Admin
               </span>
             </div>
@@ -44,8 +42,8 @@ export const AdminLayout = () => {
                     className={cn(
                       "px-3 py-2 rounded-md text-sm font-medium flex items-center gap-2",
                       active
-                        ? "bg-slate-100 text-slate-900"
-                        : "text-slate-500 hover:text-slate-900 hover:bg-slate-50"
+                        ? "bg-muted text-foreground"
+                        : "text-muted-foreground hover:text-foreground hover:bg-background"
                     )}
                   >
                     <Icon className="w-4 h-4" />
@@ -57,15 +55,15 @@ export const AdminLayout = () => {
           </div>
 
           <div className="flex items-center space-x-4">
-            <div className="flex items-center space-x-3 px-3 py-1.5 bg-slate-100/50 rounded-full border border-slate-200/60">
-              <div className="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center">
-                <UserIcon className="w-4 h-4 text-slate-600" />
+            <div className="flex items-center space-x-3 px-3 py-1.5 bg-muted/50 rounded-full border border-border/60">
+              <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center">
+                <UserIcon className="w-4 h-4 text-foreground-secondary" />
               </div>
               <div className="hidden sm:flex flex-col text-right">
-                <span className="text-sm font-semibold text-slate-900 leading-none">
+                <span className="text-sm font-semibold text-foreground leading-none">
                   {user?.full_name}
                 </span>
-                <span className="text-[10px] uppercase tracking-wider text-slate-500 font-medium">
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">
                   Administrator
                 </span>
               </div>
@@ -77,7 +75,7 @@ export const AdminLayout = () => {
         </div>
 
         {/* Mobile tabs */}
-        <nav className="md:hidden border-t border-slate-100 flex">
+        <nav className="md:hidden border-t border-border flex">
           {NAV.map(({ label, to, icon: Icon, match }) => {
             const active = match(pathname);
             return (
@@ -87,7 +85,7 @@ export const AdminLayout = () => {
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex-1 py-3 text-sm font-medium flex items-center justify-center gap-2 border-b-2",
-                  active ? "border-slate-900 text-slate-900" : "border-transparent text-slate-500"
+                  active ? "border-commit text-foreground" : "border-transparent text-muted-foreground"
                 )}
               >
                 <Icon className="w-4 h-4" /> {label}

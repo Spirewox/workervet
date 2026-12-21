@@ -7,6 +7,7 @@ import { DayPicker } from "react-day-picker";
 import { cn } from "./utils";
 import { buttonVariants } from "./button";
 
+// wv-ok-file layout: a calendar grid centres day numbers in their cells
 function Calendar({
   className,
   classNames,

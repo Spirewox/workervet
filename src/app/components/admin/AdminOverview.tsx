@@ -23,14 +23,14 @@ const fmtDate = (d: Date | null) =>
     : "—";
 
 const scoreTone = (pct: number) =>
-  pct >= 70 ? "text-green-600" : pct >= 50 ? "text-amber-600" : "text-red-600";
+  pct >= 70 ? "text-(--wv-status-passed)" : pct >= 50 ? "text-(--wv-status-waiting)" : "text-destructive";
 
 const MoM = ({ value }: { value: number }) => {
-  if (value === 0) return <span className="text-xs text-slate-400">no change</span>;
+  if (value === 0) return <span className="text-xs text-muted-foreground">no change</span>;
   const up = value > 0;
   const Icon = up ? TrendingUp : TrendingDown;
   return (
-    <span className={`inline-flex items-center gap-1 text-xs font-medium ${up ? "text-green-600" : "text-red-600"}`}>
+    <span className={`inline-flex items-center gap-1 text-xs font-medium ${up ? "text-(--wv-status-passed)" : "text-destructive"}`}>
       <Icon className="w-3.5 h-3.5" />
       {up ? "+" : ""}{value}% MoM
     </span>
@@ -46,13 +46,13 @@ export const AdminOverviewPage = () => {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-bold text-slate-900">Overview</h1>
-        <p className="text-slate-500">Platform-wide candidate and assessment performance.</p>
+        <h1 className="text-3xl font-bold text-foreground">Overview</h1>
+        <p className="text-muted-foreground">Platform-wide candidate and assessment performance.</p>
       </div>
 
       {/* Stat cards */}
       {mError ? (
-        <Card className="p-6 text-sm text-red-600">Couldn’t load dashboard metrics.</Card>
+        <Card className="p-6 text-sm text-destructive">Couldn’t load dashboard metrics.</Card>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard
@@ -69,7 +69,7 @@ export const AdminOverviewPage = () => {
             loading={mLoading}
             footer={
               metrics ? (
-                <span className="text-xs text-slate-500">{metrics.assessmentsPassed} passed</span>
+                <span className="text-xs text-muted-foreground">{metrics.assessmentsPassed} passed</span>
               ) : null
             }
           />
@@ -92,23 +92,23 @@ export const AdminOverviewPage = () => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Department pass rates */}
         <Card className="p-6">
-          <h2 className="font-semibold text-slate-900 mb-4">Pass rate by department</h2>
+          <h2 className="font-semibold text-foreground mb-4">Pass rate by department</h2>
           <div className="space-y-4">
             {passRates === undefined ? (
-              <p className="text-sm text-slate-400">Loading…</p>
+              <p className="text-sm text-muted-foreground">Loading…</p>
             ) : passRates.length === 0 ? (
-              <p className="text-sm text-slate-400">No data yet.</p>
+              <p className="text-sm text-muted-foreground">No data yet.</p>
             ) : (
               passRates.map((d) => (
                 <div key={d.department_name}>
                   <div className="flex justify-between items-baseline mb-1">
-                    <span className="text-sm font-medium text-slate-700">{d.department_name}</span>
+                    <span className="text-sm font-medium text-foreground-secondary">{d.department_name}</span>
                     <span className={`text-sm font-semibold ${scoreTone(d.percentage)}`}>
                       {d.percentage}%
                     </span>
                   </div>
                   <Progress value={d.percentage} />
-                  <p className="text-xs text-slate-400 mt-1">
+                  <p className="text-xs text-muted-foreground mt-1">
                     {d.total_passed} of {d.total_people} passed
                   </p>
                 </div>
@@ -119,17 +119,17 @@ export const AdminOverviewPage = () => {
 
         {/* Global skill performance */}
         <Card className="p-6">
-          <h2 className="font-semibold text-slate-900 mb-4">Skill performance (all candidates)</h2>
+          <h2 className="font-semibold text-foreground mb-4">Skill performance (all candidates)</h2>
           <div className="space-y-4">
             {skills === undefined ? (
-              <p className="text-sm text-slate-400">Loading…</p>
+              <p className="text-sm text-muted-foreground">Loading…</p>
             ) : skills.length === 0 ? (
-              <p className="text-sm text-slate-400">No data yet.</p>
+              <p className="text-sm text-muted-foreground">No data yet.</p>
             ) : (
               skills.map((s) => (
                 <div key={s.skill_id}>
                   <div className="flex justify-between items-baseline mb-1">
-                    <span className="text-sm font-medium text-slate-700">{s.skill_name}</span>
+                    <span className="text-sm font-medium text-foreground-secondary">{s.skill_name}</span>
                     <span className={`text-sm font-semibold ${scoreTone(s.average_percentage)}`}>
                       {s.average_percentage}%
                     </span>
@@ -144,7 +144,7 @@ export const AdminOverviewPage = () => {
 
       {/* Recent assessments */}
       <Card className="p-6">
-        <h2 className="font-semibold text-slate-900 mb-4">Recent assessments</h2>
+        <h2 className="font-semibold text-foreground mb-4">Recent assessments</h2>
         <Table>
           <TableHeader>
             <TableRow>
@@ -158,21 +158,21 @@ export const AdminOverviewPage = () => {
           <TableBody>
             {recent === undefined ? (
               <TableRow>
-                <TableCell colSpan={5} className="text-center text-slate-400 py-6">
+                <TableCell colSpan={5} className="text-left text-muted-foreground py-6">
                   Loading…
                 </TableCell>
               </TableRow>
             ) : recent.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} className="text-center text-slate-400 py-6">
+                <TableCell colSpan={5} className="text-left text-muted-foreground py-6">
                   No assessments yet.
                 </TableCell>
               </TableRow>
             ) : (
               recent.map((r, i) => (
                 <TableRow key={`${r.participant_name}-${i}`}>
-                  <TableCell className="font-medium text-slate-900">{r.participant_name}</TableCell>
-                  <TableCell className="text-slate-600">{r.job_department}</TableCell>
+                  <TableCell className="font-medium text-foreground">{r.participant_name}</TableCell>
+                  <TableCell className="text-foreground-secondary">{r.job_department}</TableCell>
                   <TableCell className={`text-right font-semibold ${scoreTone(r.percentage)}`}>
                     {r.percentage}%
                   </TableCell>
@@ -181,7 +181,7 @@ export const AdminOverviewPage = () => {
                       {r.result === "pass" ? "Passed" : "Not Passed"}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-right text-slate-500">{fmtDate(r.submitted_at)}</TableCell>
+                  <TableCell className="text-right text-muted-foreground">{fmtDate(r.submitted_at)}</TableCell>
                 </TableRow>
               ))
             )}
@@ -207,11 +207,11 @@ const StatCard = ({
 }) => (
   <Card className="p-5">
     <div className="flex items-center justify-between">
-      <span className="text-sm font-medium text-slate-500">{label}</span>
-      <Icon className="w-4 h-4 text-slate-400" />
+      <span className="text-sm font-medium text-muted-foreground">{label}</span>
+      <Icon className="w-4 h-4 text-muted-foreground" />
     </div>
-    <div className="mt-2 text-3xl font-bold text-slate-900">
-      {loading ? <span className="text-slate-300">—</span> : value ?? "—"}
+    <div className="mt-2 text-3xl font-bold text-foreground">
+      {loading ? <span className="text-muted-foreground">—</span> : value ?? "—"}
     </div>
     {footer ? <div className="mt-1">{footer}</div> : null}
   </Card>

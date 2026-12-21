@@ -127,19 +127,19 @@ export const RegisterView: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50/50 p-4">
-      <Card className="w-full max-w-lg shadow-xl border-slate-200">
-        <CardHeader className="space-y-1 text-center pb-2 relative">
+    <div className="min-h-screen flex items-center justify-center bg-background/50 p-4">
+      <Card className="w-full max-w-lg shadow-xl border-border">
+        <CardHeader className="space-y-1 text-left pb-2 relative">
           {jobContext && (
             <button
               onClick={() => navigate('/jobs')}
-              className="absolute top-0 left-0 text-slate-400 hover:text-slate-600 text-xs flex items-center"
+              className="absolute top-0 left-0 text-muted-foreground hover:text-foreground-secondary text-xs flex items-center"
             >
               <ChevronLeft className="w-3 h-3 mr-1" /> Back
             </button>
           )}
           <div className="flex justify-center mb-4">
-            <LogoMark className="w-12 h-12" />
+            <LogoMark className="h-12" />
           </div>
           <CardTitle className="text-2xl">{renderTitle()}</CardTitle>
           <CardDescription>Complete your profile to start assessments.</CardDescription>
@@ -236,13 +236,13 @@ export const RegisterView: React.FC = () => {
               <Input
                 id="cv"
                 type="file"
-                className="file:bg-slate-100 file:text-slate-700 file:border-0 file:rounded-md file:mr-4 file:px-2 file:text-xs hover:file:bg-slate-200 cursor-pointer text-slate-500"
+                className="file:bg-muted file:text-foreground-secondary file:border-0 file:rounded-md file:mr-4 file:px-2 file:text-xs hover:file:bg-muted cursor-pointer text-muted-foreground"
                 accept=".pdf,.doc,.docx"
                 onChange={handleFileChange}
               />
             </div>
 
-            {error && <p className="text-sm text-red-600 font-medium">{error}</p>}
+            {error && <p className="text-sm text-destructive font-medium">{error}</p>}
 
             <Button type="submit" className="w-full mt-6" size="lg" disabled={loading}>
               {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
@@ -251,11 +251,11 @@ export const RegisterView: React.FC = () => {
           </form>
 
           {/* CTA — already have an account */}
-          <div className="mt-6 border-t border-slate-100 pt-5 space-y-3 text-center">
-            <p className="text-sm text-slate-500">Already have an account?</p>
+          <div className="mt-6 border-t border-border pt-5 space-y-3 text-left">
+            <p className="text-sm text-muted-foreground">Already have an account?</p>
             <Button
               variant="outline"
-              className="w-full text-blue-600 border-blue-200 hover:bg-blue-50"
+              className="w-full text-primary border-border hover:bg-accent"
               onClick={() =>
                 navigate('/login', jobContext ? { state: { job: jobContext } } : undefined)
               }
@@ -280,8 +280,8 @@ export const RegisterView: React.FC = () => {
         </CardContent>
       </Card>
 
-      <div className="absolute bottom-4 text-center w-full">
-        <p className="text-xs text-slate-400">Protected by Workervet Academic Integrity Policy.</p>
+      <div className="absolute bottom-4 text-left w-full">
+        <p className="text-xs text-muted-foreground">Protected by Workervet Academic Integrity Policy.</p>
       </div>
     </div>
   );

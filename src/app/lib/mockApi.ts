@@ -1,3 +1,4 @@
+// wv-ok-file words: "unlocked" is the API contract's field name, not interface copy
 // Dev-only mock layer. Installs a custom axios adapter that answers the
 // candidate-facing endpoints with realistic sample data so the UI can be
 // reviewed without a backend. Activated only when VITE_USE_MOCKS === "true"
@@ -6,7 +7,7 @@ import axios, { AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import { getTrainingCourse } from "./trainingContent";
 
 const departments = [
-  { _id: "dept-care", department_name: "Patient Care", is_active: true },
+  { _id: "dept-care", department_name: "Patient care", is_active: true },
   { _id: "dept-ops", department_name: "Operations", is_active: true },
   { _id: "dept-admin", department_name: "Administration", is_active: true },
 ];
@@ -20,14 +21,14 @@ const user = {
   phone: "+1 555 0100",
   role: "candidate",
   status: "active",
-  target_department: "Patient Care",
+  target_department: "Patient care",
   cv: { filename: "ada-cv.pdf", url: "#" },
 };
 
 const jobs = [
   {
     _id: "job-1",
-    job_title: "Care Assistant",
+    job_title: "Care assistant",
     job_description:
       "Support residents with daily living, dignity, and compassionate hands-on care in a busy facility.",
     department: deptById["dept-care"],
@@ -39,7 +40,7 @@ const jobs = [
   },
   {
     _id: "job-2",
-    job_title: "Operations Coordinator",
+    job_title: "Operations coordinator",
     job_description:
       "Keep the floor running — scheduling, supplies, and smooth handoffs between shifts and teams.",
     department: deptById["dept-ops"],
@@ -51,7 +52,7 @@ const jobs = [
   },
   {
     _id: "job-3",
-    job_title: "Front Desk Administrator",
+    job_title: "Front desk administrator",
     job_description:
       "First point of contact: greet visitors, manage records, and handle confidential information with care.",
     department: deptById["dept-admin"],
@@ -63,7 +64,7 @@ const jobs = [
   },
   {
     _id: "job-4",
-    job_title: "Senior Care Worker",
+    job_title: "Senior care worker",
     job_description:
       "Lead a small team, mentor new starters, and uphold the highest standards of trust and integrity.",
     department: deptById["dept-care"],
@@ -130,7 +131,7 @@ const applications = [
 const candidateAssessments = [
   {
     assessment_id: "as-1",
-    department: { _id: "dept-care", name: "Patient Care" },
+    department: { _id: "dept-care", name: "Patient care" },
     score: "9/10",
     percentage: 90,
     result: "pass",
@@ -226,7 +227,7 @@ const dashboardMetrics = {
 };
 
 const departmentPassRates = [
-  { department_name: "Patient Care", percentage: 72, total_people: 11, total_passed: 8 },
+  { department_name: "Patient care", percentage: 72, total_people: 11, total_passed: 8 },
   { department_name: "Operations", percentage: 57, total_people: 7, total_passed: 4 },
   { department_name: "Administration", percentage: 40, total_people: 5, total_passed: 2 },
 ];
@@ -241,9 +242,9 @@ const globalSkills = [
 
 const recentAssessments = [
   { participant_name: "Ada Candidate", job_department: "Operations", percentage: 62, result: "fail", submitted_at: "2026-06-09T12:00:00.000Z" },
-  { participant_name: "Tom Okafor", job_department: "Patient Care", percentage: 88, result: "pass", submitted_at: "2026-06-09T09:20:00.000Z" },
+  { participant_name: "Tom Okafor", job_department: "Patient care", percentage: 88, result: "pass", submitted_at: "2026-06-09T09:20:00.000Z" },
   { participant_name: "Priya Raman", job_department: "Administration", percentage: 45, result: "fail", submitted_at: "2026-06-08T17:05:00.000Z" },
-  { participant_name: "Luis Ferreira", job_department: "Patient Care", percentage: 91, result: "pass", submitted_at: "2026-06-08T11:32:00.000Z" },
+  { participant_name: "Luis Ferreira", job_department: "Patient care", percentage: 91, result: "pass", submitted_at: "2026-06-08T11:32:00.000Z" },
   { participant_name: "Grace Mensah", job_department: "Operations", percentage: 76, result: "pass", submitted_at: "2026-06-07T15:48:00.000Z" },
   { participant_name: "Ada Candidate", job_department: "Administration", percentage: 48, result: "fail", submitted_at: "2026-06-01T16:05:00.000Z" },
 ];
@@ -265,7 +266,7 @@ const candidateRoster = [
     phone: "+44 7700 900101",
     target_department: deptById["dept-care"],
     cv: { filename: "t-okafor.pdf", url: "#" },
-    recent_activity: { department_name: "Patient Care", result: "pass", submitted_at: "2026-06-09T09:20:00.000Z" },
+    recent_activity: { department_name: "Patient care", result: "pass", submitted_at: "2026-06-09T09:20:00.000Z" },
   },
   {
     _id: "cand-3",
@@ -283,7 +284,7 @@ const candidateRoster = [
     phone: "+44 7700 900103",
     target_department: deptById["dept-care"],
     cv: { filename: "luis-ferreira.pdf", url: "#" },
-    recent_activity: { department_name: "Patient Care", result: "pass", submitted_at: "2026-06-08T11:32:00.000Z" },
+    recent_activity: { department_name: "Patient care", result: "pass", submitted_at: "2026-06-08T11:32:00.000Z" },
   },
   {
     _id: "cand-5",
@@ -344,17 +345,17 @@ const skillsByCandidate: Record<string, typeof candidateSkills> = {
 
 const historyByCandidate: Record<string, unknown[]> = {
   "cand-1": [
-    { date: "2026-06-09T12:00:00.000Z", job_name: "Operations Coordinator", department_name: "Operations", score: "6/10", percentage: 62, result: "fail" },
-    { date: "2026-06-01T16:05:00.000Z", job_name: "Front Desk Administrator", department_name: "Administration", score: "4/10", percentage: 48, result: "fail" },
-    { date: "2026-05-27T14:30:00.000Z", job_name: "Care Assistant", department_name: "Patient Care", score: "9/10", percentage: 90, result: "pass" },
+    { date: "2026-06-09T12:00:00.000Z", job_name: "Operations coordinator", department_name: "Operations", score: "6/10", percentage: 62, result: "fail" },
+    { date: "2026-06-01T16:05:00.000Z", job_name: "Front desk administrator", department_name: "Administration", score: "4/10", percentage: 48, result: "fail" },
+    { date: "2026-05-27T14:30:00.000Z", job_name: "Care assistant", department_name: "Patient care", score: "9/10", percentage: 90, result: "pass" },
   ],
   "cand-2": [
-    { date: "2026-06-09T09:20:00.000Z", job_name: "Care Assistant", department_name: "Patient Care", score: "9/10", percentage: 88, result: "pass" },
-    { date: "2026-05-20T10:00:00.000Z", job_name: "Senior Care Worker", department_name: "Patient Care", score: "8/10", percentage: 84, result: "pass" },
+    { date: "2026-06-09T09:20:00.000Z", job_name: "Care assistant", department_name: "Patient care", score: "9/10", percentage: 88, result: "pass" },
+    { date: "2026-05-20T10:00:00.000Z", job_name: "Senior care worker", department_name: "Patient care", score: "8/10", percentage: 84, result: "pass" },
   ],
   "cand-3": [
-    { date: "2026-06-08T17:05:00.000Z", job_name: "Front Desk Administrator", department_name: "Administration", score: "4/10", percentage: 45, result: "fail" },
-    { date: "2026-05-14T13:20:00.000Z", job_name: "Front Desk Administrator", department_name: "Administration", score: "5/10", percentage: 47, result: "fail" },
+    { date: "2026-06-08T17:05:00.000Z", job_name: "Front desk administrator", department_name: "Administration", score: "4/10", percentage: 45, result: "fail" },
+    { date: "2026-05-14T13:20:00.000Z", job_name: "Front desk administrator", department_name: "Administration", score: "5/10", percentage: 47, result: "fail" },
   ],
 };
 
@@ -630,6 +631,17 @@ const resolve = (config: InternalAxiosRequestConfig): unknown | undefined => {
         return {};
       }
     })();
+
+    // ---- Auth (sign-in) ----
+    // Any email is "registered" and any password is accepted; the session
+    // becomes the seeded candidate so the dashboard has data to show.
+    if (path === "auth/candidate/check") {
+      return { signedUp: true };
+    }
+    if (path === "auth/candidate/login") {
+      const email = typeof body.email === "string" && body.email ? body.email : user.email;
+      return { user: { ...user, email } };
+    }
 
     // Purchases (existing behaviour)
     const trainingPurchase = path.match(/^training\/(.+)\/purchase$/);

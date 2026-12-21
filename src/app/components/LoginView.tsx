@@ -105,23 +105,23 @@ export const LoginView: React.FC = () => {
 
   const renderTitle = () => {
     if (jobContext) return `Sign in to apply for ${jobContext.job_title}`;
-    return 'Welcome back!';
+    return 'Welcome back.';
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50/50 p-4">
-      <Card className="w-full max-w-lg shadow-xl border-slate-200">
-        <CardHeader className="space-y-1 text-center pb-2 relative">
+    <div className="min-h-screen flex items-center justify-center bg-background/50 p-4">
+      <Card className="w-full max-w-lg shadow-xl border-border">
+        <CardHeader className="space-y-1 text-left pb-2 relative">
           {jobContext && (
             <button
               onClick={() => navigate('/jobs')}
-              className="absolute top-0 left-0 text-slate-400 hover:text-slate-600 text-xs flex items-center"
+              className="absolute top-0 left-0 text-muted-foreground hover:text-foreground-secondary text-xs flex items-center"
             >
               <ChevronLeft className="w-3 h-3 mr-1" /> Back
             </button>
           )}
           <div className="flex justify-center mb-4">
-            <LogoMark className="w-12 h-12" />
+            <LogoMark className="h-12" />
           </div>
           <CardTitle className="text-2xl">{renderTitle()}</CardTitle>
           <CardDescription>Enter your credentials to access your dashboard.</CardDescription>
@@ -130,7 +130,7 @@ export const LoginView: React.FC = () => {
           <form onSubmit={handleSignInFlow} className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
             {loginStep === 'email' && (
               <div className="space-y-2">
-                <Label htmlFor="login-email">Email Address</Label>
+                <Label htmlFor="login-email">Email address</Label>
                 <Input
                   id="login-email"
                   type="email"
@@ -145,12 +145,12 @@ export const LoginView: React.FC = () => {
 
             {loginStep === 'password' && (
               <>
-                <div className="p-3 bg-slate-50 rounded-md flex items-center justify-between mb-4">
-                  <span className="text-sm text-slate-600 font-medium">{email}</span>
+                <div className="p-3 bg-background rounded-md flex items-center justify-between mb-4">
+                  <span className="text-sm text-foreground-secondary font-medium">{email}</span>
                   <button
                     type="button"
                     onClick={() => { setLoginStep('email'); setPassword(''); }}
-                    className="text-xs text-blue-600 hover:underline"
+                    className="text-xs text-primary hover:underline"
                   >
                     Change
                   </button>
@@ -168,20 +168,20 @@ export const LoginView: React.FC = () => {
               </>
             )}
 
-            {error && <p className="text-sm text-red-600 font-medium">{error}</p>}
+            {error && <p className="text-sm text-destructive font-medium">{error}</p>}
 
             <Button type="submit" className="w-full mt-2 cursor-pointer" size="lg" disabled={loading}>
               {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {loginStep === 'email' ? 'Continue' : 'Sign In'}
+              {loginStep === 'email' ? 'Find my account' : 'Sign in'}
             </Button>
           </form>
 
           {/* CTA — no account yet */}
-          <div className="mt-6 border-t border-slate-100 pt-5 space-y-3 text-center">
-            <p className="text-sm text-slate-500">Don't have an account yet?</p>
+          <div className="mt-6 border-t border-border pt-5 space-y-3 text-left">
+            <p className="text-sm text-muted-foreground">Don't have an account yet?</p>
             <Button
               variant="outline"
-              className="w-full text-blue-600 border-blue-200 hover:bg-blue-50"
+              className="w-full text-primary border-border hover:bg-accent"
               onClick={() =>
                 navigate('/register', jobContext ? { state: { job: jobContext } } : undefined)
               }
@@ -194,22 +194,22 @@ export const LoginView: React.FC = () => {
           {!jobContext && (
             <div className="mt-3">
               <Button variant="outline" size="sm" onClick={() => navigate('/jobs')} className="w-full">
-                <Briefcase className="w-4 h-4 mr-2" /> View Open Positions
+                <Briefcase className="w-4 h-4 mr-2" /> View open jobs
               </Button>
             </div>
           )}
 
         </CardContent>
-        {/* <CardFooter className="flex justify-center border-t border-slate-100 pt-6">
-          <p className="text-xs text-slate-400">
-            Administrator? <button className="text-blue-600 hover:underline" onClick={() => navigate('/admin/login')}>Login here</button>
+        {/* <CardFooter className="flex justify-center border-t border-border pt-6">
+          <p className="text-xs text-muted-foreground">
+            Administrator? <button className="text-primary hover:underline" onClick={() => navigate('/admin/login')}>Login here</button>
           </p>
         </CardFooter> */}
       </Card>
       
-      <div className="absolute bottom-4 text-center w-full">
-         <p className="text-xs text-slate-400">
-           Protected by Workervet Academic Integrity Policy.
+      <div className="absolute bottom-4 text-left w-full">
+         <p className="text-xs text-muted-foreground">
+           Workervet · Candidate sign in
          </p>
       </div>
     </div>

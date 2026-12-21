@@ -144,8 +144,8 @@ export const AdminJobsPage = () => {
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900">Jobs</h1>
-          <p className="text-slate-500">Create and manage job postings.</p>
+          <h1 className="text-3xl font-bold text-foreground">Jobs</h1>
+          <p className="text-muted-foreground">Create and manage job postings.</p>
         </div>
         <Button onClick={openCreate}>
           <Plus className="w-4 h-4 mr-2" /> New job
@@ -167,33 +167,33 @@ export const AdminJobsPage = () => {
           <TableBody>
             {isError ? (
               <TableRow>
-                <TableCell colSpan={6} className="text-center text-red-600 py-8">
+                <TableCell colSpan={6} className="text-left text-destructive py-8">
                   Couldn’t load jobs.
                 </TableCell>
               </TableRow>
             ) : isLoading ? (
               <TableRow>
-                <TableCell colSpan={6} className="text-center text-slate-400 py-8">
+                <TableCell colSpan={6} className="text-left text-muted-foreground py-8">
                   Loading…
                 </TableCell>
               </TableRow>
             ) : jobs.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="text-center text-slate-400 py-8">
+                <TableCell colSpan={6} className="text-left text-muted-foreground py-8">
                   No jobs yet. Create your first posting.
                 </TableCell>
               </TableRow>
             ) : (
               jobs.map((job) => (
                 <TableRow key={job._id}>
-                  <TableCell className="font-medium text-slate-900">{job.job_title}</TableCell>
-                  <TableCell className="text-slate-600">{deptName(job.department)}</TableCell>
-                  <TableCell className="text-slate-600">{job.location || "—"}</TableCell>
+                  <TableCell className="font-medium text-foreground">{job.job_title}</TableCell>
+                  <TableCell className="text-foreground-secondary">{deptName(job.department)}</TableCell>
+                  <TableCell className="text-foreground-secondary">{job.location || "—"}</TableCell>
                   <TableCell>
                     {job.is_certified ? (
                       <Badge variant="default">Certified</Badge>
                     ) : (
-                      <span className="text-slate-400 text-sm">—</span>
+                      <span className="text-muted-foreground text-sm">—</span>
                     )}
                   </TableCell>
                   <TableCell>
@@ -213,7 +213,7 @@ export const AdminJobsPage = () => {
                         size="sm"
                         onClick={() => setToDelete(job)}
                         aria-label="Delete"
-                        className="text-red-600 hover:text-red-700"
+                        className="text-destructive hover:text-destructive"
                       >
                         <Trash2 className="w-4 h-4" />
                       </Button>

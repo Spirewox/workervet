@@ -1,14 +1,15 @@
+// wv-ok-file words: "unlocked" is the API contract's field name, not interface copy
 // Built-in training content keyed by skill/category. Each category resolves to
 // a full video-based course: a description, video modules, downloadable
 // resources, and a short quick-assessment quiz. Content is matched by fuzzy
 // skill name with a generic fallback, so training works without a backend; the
 // resolver can later be swapped for a CMS/API-backed source.
 
-// Price to unlock a single training course (one-time). Currency matches the
+// Price of a single training course (one-time). Currency matches the
 // rest of the app (job salary ranges are shown in GBP).
 export const TRAINING_PRICE = 500;
 export const TRAINING_CURRENCY = "£";
-// Fee to unlock/issue the certificate after passing an assessment.
+// Fee to issue the certificate after passing an assessment.
 export const CERTIFICATE_PRICE = 50;
 // Fee to ship a printed, framed hard-copy certificate.
 export const CERTIFICATE_HARDCOPY_FEE = 20;
@@ -64,7 +65,7 @@ const pickVideo = (i: number) => V(VIDEO_POOL[i % VIDEO_POOL.length]);
 
 const COURSES: Record<string, TrainingCourse> = {
   ethics: {
-    title: "Workplace Ethics",
+    title: "Workplace ethics",
     description:
       "Learn to apply fairness, honesty, and sound judgment to real situations where rules, incentives, and people's interests collide.",
     modules: [
@@ -128,7 +129,7 @@ const COURSES: Record<string, TrainingCourse> = {
     passMark: 0.67,
   },
   communication: {
-    title: "Effective Communication",
+    title: "Effective communication",
     description:
       "Become clear, timely, and respectful: listen first, confirm understanding, and adapt your message to your audience.",
     modules: [
@@ -191,7 +192,7 @@ const COURSES: Record<string, TrainingCourse> = {
     passMark: 0.67,
   },
   professionalism: {
-    title: "Professionalism at Work",
+    title: "Professionalism at work",
     description:
       "Build the everyday discipline of being reliable, respectful, and composed — prepared, on time, and constructive under stress.",
     modules: [

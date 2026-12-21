@@ -41,7 +41,7 @@ export const AssessmentRunner: React.FC<AssessmentRunnerProps> = ({ questions,de
       );
 
       if (existingIndex !== -1) {
-        // ✅ Update existing answer
+        // Update existing answer
         const updated = [...prev];
         updated[existingIndex] = {
           ...updated[existingIndex],
@@ -50,7 +50,7 @@ export const AssessmentRunner: React.FC<AssessmentRunnerProps> = ({ questions,de
         return updated;
       }
 
-      // ✅ Add new answer
+      // Add new answer
       return [...prev, { question, selected_option }];
     });
   };
@@ -88,7 +88,7 @@ export const AssessmentRunner: React.FC<AssessmentRunnerProps> = ({ questions,de
   }, [timeLeft, currentIndex]);
 
   if (!currentQuestion) {
-    return <div className="p-8 text-center">No questions available.</div>;
+    return <div className="p-8 text-left">No questions available.</div>;
   }
 
   const isAlarm = timeLeft <= 5;
@@ -106,12 +106,12 @@ export const AssessmentRunner: React.FC<AssessmentRunnerProps> = ({ questions,de
       {/* Header */}
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900 tracking-tight">{department} Assessment</h2>
+          <h2 className="text-2xl font-bold text-foreground tracking-tight">{department} test</h2>
           <div className="flex items-center gap-2 mt-1">
              <Badge variant="secondary" className="text-xs">
                 Question {currentIndex + 1} of {totalQuestions}
              </Badge>
-             <span className="text-sm text-slate-500">Evaluating: <span className="font-medium text-slate-900">{currentSkill?.skill_name}</span></span>
+             <span className="text-sm text-muted-foreground">Trait: <span className="font-medium text-foreground">{currentSkill?.skill_name}</span></span>
           </div>
         </div>
         
@@ -120,34 +120,34 @@ export const AssessmentRunner: React.FC<AssessmentRunnerProps> = ({ questions,de
             <div className={cn(
                 "flex items-center gap-2 px-4 py-2 rounded-full border font-mono font-bold transition-all duration-300",
                 isAlarm 
-                  ? "bg-red-50 border-red-200 text-red-600 animate-pulse ring-2 ring-red-100" 
-                  : "bg-white border-slate-200 text-slate-700"
+                  ? "bg-muted border-border text-destructive animate-pulse ring-2 ring-destructive/20" 
+                  : "bg-white border-border text-foreground-secondary"
             )}>
                 {isAlarm ? <AlertTriangle className="w-4 h-4" /> : <Clock className="w-4 h-4" />}
-                <span>00:{timeLeft.toString().padStart(2, '0')}</span>
+                <span>0:{timeLeft.toString().padStart(2, '0')} left</span>
             </div>
             <Button variant="ghost" onClick={onCancel}>Cancel</Button>
         </div>
       </div>
 
       {/* Progress Bar */}
-      <div className="w-full bg-slate-100 rounded-full h-2 mb-8 overflow-hidden relative">
+      <div className="w-full bg-muted rounded-full h-2 mb-8 overflow-hidden relative">
         <div 
-          className="bg-blue-600 h-2 rounded-full transition-all duration-500 ease-in-out" 
+          className="bg-primary h-2 rounded-full transition-all duration-500 ease-in-out" 
           style={{ width: `${progress}%` }}
         ></div>
       </div>
 
       {/* Question Card */}
-      <Card className={cn("mb-8 shadow-md transition-colors duration-500", isAlarm && "border-red-200 shadow-red-50")}>
+      <Card className={cn("mb-8 shadow-md transition-colors duration-500", isAlarm && "border-border shadow-resting")}>
         <CardContent className="p-8">
           <div className="mb-8">
-            <p className="text-lg text-slate-800 leading-relaxed font-medium">
+            <p className="text-lg text-foreground leading-relaxed font-medium">
               {currentQuestion.scenario}
             </p>
-            <div className="mt-6 p-4 bg-blue-50/50 rounded-lg border-l-4 border-blue-600">
-               <h3 className="text-sm font-bold text-blue-900 uppercase tracking-wider mb-2">Question</h3>
-               <p className="text-slate-800 font-medium">{currentQuestion.questionText}</p>
+            <div className="mt-6 p-4 bg-accent/50 rounded-lg border-l-4 border-primary">
+               <h3 className="text-sm font-bold text-accent-foreground uppercase tracking-wider mb-2">Question</h3>
+               <p className="text-foreground font-medium">{currentQuestion.questionText}</p>
             </div>
           </div>
 
@@ -161,17 +161,17 @@ export const AssessmentRunner: React.FC<AssessmentRunnerProps> = ({ questions,de
                   className={cn(
                     "p-4 rounded-lg border cursor-pointer transition-all duration-200 flex items-center group",
                     isSelected 
-                      ? "border-slate-900 bg-slate-900 text-white shadow-md" 
-                      : "border-slate-200 hover:border-slate-300 hover:bg-slate-50"
+                      ? "border-primary bg-accent" 
+                      : "border-border hover:border-border-strong hover:bg-background"
                   )}
                 >
                   <div className={cn(
                     "w-5 h-5 rounded-full border flex items-center justify-center mr-4 transition-colors",
-                    isSelected ? "border-white" : "border-slate-300 group-hover:border-slate-400"
+                    isSelected ? "border-primary" : "border-border-strong group-hover:border-border-strong"
                   )}>
-                     {isSelected && <div className="w-2.5 h-2.5 rounded-full bg-white"></div>}
+                     {isSelected && <div className="w-2.5 h-2.5 rounded-full bg-primary"></div>}
                   </div>
-                  <span className={cn("text-sm font-medium", isSelected ? "text-white" : "text-slate-700")}>
+                  <span className={cn("text-sm font-medium", isSelected ? "text-foreground" : "text-foreground-secondary")}>
                     {option?.content}
                   </span>
                 </div>
@@ -188,7 +188,7 @@ export const AssessmentRunner: React.FC<AssessmentRunnerProps> = ({ questions,de
           onClick={handleNext}
           className="min-w-[140px]"
         >
-          {currentIndex === totalQuestions - 1 ? 'Finish' : 'Next'} 
+          {currentIndex === totalQuestions - 1 ? 'Submit the test' : 'Next question'} 
           {currentIndex < totalQuestions - 1 && <ArrowRight className="w-4 h-4 ml-2" />}
         </Button>
       </div>

@@ -61,18 +61,18 @@ function TaxonomyCard<T extends Entity>({
 
   return (
     <Card className="p-6">
-      <h2 className="font-semibold text-slate-900">{title}</h2>
-      <p className="text-sm text-slate-500 mb-4">{description}</p>
+      <h2 className="font-semibold text-foreground">{title}</h2>
+      <p className="text-sm text-muted-foreground mb-4">{description}</p>
 
-      <div className="divide-y divide-slate-100 border-y border-slate-100">
+      <div className="divide-y divide-border border-y border-border">
         {loading ? (
-          <p className="text-sm text-slate-400 py-4">Loading…</p>
+          <p className="text-sm text-muted-foreground py-4">Loading…</p>
         ) : (items?.length ?? 0) === 0 ? (
-          <p className="text-sm text-slate-400 py-4">None yet.</p>
+          <p className="text-sm text-muted-foreground py-4">None yet.</p>
         ) : (
           items!.map((item) => (
             <div key={item._id} className="flex items-center justify-between py-3 gap-4">
-              <span className={`text-sm font-medium ${item.is_active ? "text-slate-800" : "text-slate-400 line-through"}`}>
+              <span className={`text-sm font-medium ${item.is_active ? "text-foreground" : "text-muted-foreground line-through"}`}>
                 {String(item[nameKey])}
               </span>
               <div className="flex items-center gap-3">
@@ -82,14 +82,14 @@ function TaxonomyCard<T extends Entity>({
                     onCheckedChange={() => onToggle(item)}
                     aria-label={`Toggle ${String(item[nameKey])}`}
                   />
-                  <span className="text-xs text-slate-400 w-14">
+                  <span className="text-xs text-muted-foreground w-14">
                     {item.is_active ? "Active" : "Inactive"}
                   </span>
                 </div>
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="text-red-600 hover:text-red-700"
+                  className="text-destructive hover:text-destructive"
                   onClick={() => setToDelete(item)}
                   aria-label={`Delete ${String(item[nameKey])}`}
                 >
@@ -154,8 +154,8 @@ export const AdminSettingsPage = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold text-slate-900">Settings</h1>
-        <p className="text-slate-500">Manage the departments and skills used across assessments.</p>
+        <h1 className="text-3xl font-bold text-foreground">Settings</h1>
+        <p className="text-muted-foreground">Manage the departments and skills used across assessments.</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">

@@ -36,7 +36,7 @@ export const JobLandingView: React.FC = () => {
   if (JobLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-slate-400" />
+        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
       </div>
     );
   }
@@ -44,7 +44,7 @@ export const JobLandingView: React.FC = () => {
   if (!job) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center space-y-4">
-        <p className="text-slate-500">Job not found.</p>
+        <p className="text-muted-foreground">Job not found.</p>
         <Button onClick={() => navigate('/jobs')}>Back to Job Board</Button>
       </div>
     );
@@ -54,11 +54,11 @@ export const JobLandingView: React.FC = () => {
   const isApplied = applied || !!job.is_applied
 
   const actionLabel = !user
-      ? "Apply Now"
+      ? "Apply with your certificate"
       : isApplied
         ? "Applied"
         : isUserCertified
-          ? (applying ? "Applying..." : "Apply Now")
+          ? (applying ? "Sending your application..." : "Apply with your certificate")
           : "Take Assessment";
 
   const handleAction = async() => {
@@ -97,14 +97,14 @@ export const JobLandingView: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 font-sans pt-24 pb-12 px-6">
+    <div className="min-h-screen bg-white text-foreground font-sans pt-24 pb-12 px-6">
       {/* Sticky Nav for consistency */}
-       <nav className="fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-xl border-b border-slate-100/50">
+       <nav className="fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-xl border-b border-border/50">
         <div className="max-w-7xl mx-auto px-6 h-16 flex justify-between items-center">
           <div className="cursor-pointer" onClick={() => navigate('/')}>
-            <Logo markClass="w-6 h-6" textClass="text-sm" />
+            <Logo className="h-6" />
           </div>
-          <button onClick={handleBack} className="text-xs font-medium text-slate-500 hover:text-slate-900 transition-colors flex items-center gap-1.5">
+          <button onClick={handleBack} className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5">
              <ArrowRight className="w-3 h-3 rotate-180" /> Back
           </button>
         </div>
@@ -114,19 +114,19 @@ export const JobLandingView: React.FC = () => {
         {/* Header Section */}
         <div className="mb-10">
            <div className="flex items-center gap-3 mb-6">
-              <div className="w-12 h-12 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-900 font-bold text-lg">
+              <div className="w-12 h-12 rounded-xl bg-background border border-border flex items-center justify-center text-foreground font-bold text-lg">
                   {(job.department as Department)?.department_name?.substring(0,2).toUpperCase()}
               </div>
-              <Badge variant="secondary" className="bg-slate-100 text-slate-600 border-none px-3 py-1">{(job.department as Department)?.department_name}</Badge>
+              <Badge variant="secondary" className="bg-muted text-foreground-secondary border-none px-3 py-1">{(job.department as Department)?.department_name}</Badge>
            </div>
            
-           <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-slate-900 mb-6">{job.job_title}</h1>
+           <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-foreground mb-6">{job.job_title}</h1>
            
-           <div className="flex flex-wrap gap-x-6 gap-y-3 text-sm text-slate-500 font-medium">
-              <span className="flex items-center gap-2"><MapPin className="w-4 h-4 text-slate-400" /> {job.location}</span>
+           <div className="flex flex-wrap gap-x-6 gap-y-3 text-sm text-muted-foreground font-medium">
+              <span className="flex items-center gap-2"><MapPin className="w-4 h-4 text-muted-foreground" /> {job.location}</span>
               {job.salary_range && <span className="flex items-center gap-2"> {job.salary_range}</span>}
               {job.createdAt && !isNaN(new Date(job.createdAt).getTime()) && (
-                <span className="flex items-center gap-2"><Clock className="w-4 h-4 text-slate-400" /> Posted {new Date(job.createdAt).toLocaleDateString()}</span>
+                <span className="flex items-center gap-2"><Clock className="w-4 h-4 text-muted-foreground" /> Posted {new Date(job.createdAt).toLocaleDateString()}</span>
               )}
            </div>
         </div>
@@ -134,14 +134,14 @@ export const JobLandingView: React.FC = () => {
         <div className="grid md:grid-cols-[1fr_280px] gap-12">
            <div className="space-y-10">
               <section>
-                <h3 className="text-lg font-semibold text-slate-900 mb-4">About the role</h3>
-                <p className="text-slate-600 leading-relaxed whitespace-pre-line text-lg">{job.job_description}</p>
+                <h3 className="text-lg font-semibold text-foreground mb-4">About the role</h3>
+                <p className="text-foreground-secondary leading-relaxed whitespace-pre-line text-lg">{job.job_description}</p>
               </section>
 
               {job?.requirements && (
                 <section>
-                  <h3 className="text-lg font-semibold text-slate-900 mb-4">Requirements</h3>
-                  <div className="text-slate-600 leading-relaxed whitespace-pre-line bg-slate-50 rounded-xl p-6 border border-slate-100">
+                  <h3 className="text-lg font-semibold text-foreground mb-4">Requirements</h3>
+                  <div className="text-foreground-secondary leading-relaxed whitespace-pre-line bg-background rounded-xl p-6 border border-border">
                     {job.requirements}
                   </div>
                 </section>
@@ -150,24 +150,24 @@ export const JobLandingView: React.FC = () => {
 
            <div className="space-y-6">
               <div className="sticky top-24 space-y-6">
-                <Button size="lg" onClick={handleAction} disabled={applying || isApplied} className="w-full h-12 text-base shadow-lg shadow-slate-200">
+                <Button size="lg" onClick={handleAction} disabled={applying || isApplied} className="w-full h-12 text-base shadow-raised">
                     {actionLabel}
                 </Button>
                 
                 <button 
                     onClick={() => setShowShare(true)}
-                    className="w-full flex items-center justify-center gap-2 text-sm font-medium text-slate-500 hover:text-slate-900 transition-colors p-2 rounded-lg hover:bg-slate-50"
+                    className="w-full flex items-center justify-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors p-2 rounded-lg hover:bg-background"
                 >
                     <Share2 className="w-4 h-4" /> Share this role
                 </button>
 
-                <div className="bg-blue-50/50 rounded-xl p-5 border border-blue-100/50">
+                <div className="bg-accent/50 rounded-xl p-5 border border-border/50">
                     <div className="flex items-start gap-3">
-                        <ShieldCheck className="w-5 h-5 text-blue-600 mt-0.5 shrink-0" />
+                        <ShieldCheck className="w-5 h-5 text-primary mt-0.5 shrink-0" />
                         <div>
-                            <p className="text-xs font-semibold text-blue-900 uppercase tracking-wide mb-1">Assessment Required</p>
-                            <p className="text-sm text-blue-700/80 leading-relaxed">
-                                You must complete a brief skill assessment to apply for this position.
+                            <p className="text-xs font-semibold text-accent-foreground uppercase tracking-wide mb-1">The test comes first</p>
+                            <p className="text-sm text-primary/80 leading-relaxed">
+                                You take the character test before you apply. It is timed, and tab switches are recorded.
                             </p>
                         </div>
                     </div>

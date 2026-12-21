@@ -41,31 +41,31 @@ export const ResultView: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <Card className="max-w-lg w-full shadow-xl overflow-hidden">
         <CardContent className="p-0">
           {/* Header Status */}
           <div className={cn(
-            "p-8 text-center space-y-4",
-            passed ? "bg-emerald-50/50" : "bg-red-50/50"
+            "p-8 text-left space-y-4",
+            passed ? "bg-muted/50" : "bg-muted/50"
           )}>
             <div className="flex justify-center">
               {passed ? (
-                <div className="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center animate-in zoom-in duration-300">
-                  <CheckCircle className="w-10 h-10 text-emerald-600" />
+                <div className="w-20 h-20 bg-muted rounded-full flex items-center justify-center animate-in zoom-in duration-300">
+                  <CheckCircle className="w-10 h-10 text-(--wv-status-passed)" />
                 </div>
               ) : (
-                <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center animate-in zoom-in duration-300">
-                  <XCircle className="w-10 h-10 text-red-600" />
+                <div className="w-20 h-20 bg-muted rounded-full flex items-center justify-center animate-in zoom-in duration-300">
+                  <XCircle className="w-10 h-10 text-destructive" />
                 </div>
               )}
             </div>
 
             <div>
-              <h2 className="text-2xl font-bold text-slate-900 mb-1">
+              <h2 className="text-2xl font-bold text-foreground mb-1">
                 {passed? 'Certification Earned!' : 'Assessment Failed'}
               </h2>
-              <p className="text-slate-500 text-sm">
+              <p className="text-muted-foreground text-sm">
                 {passed 
                   ? `You have demonstrated proficiency in ${result.department_name} workplace scenarios.`
                   : `You did not meet the passing criteria for ${result.department_name}.`
@@ -77,28 +77,28 @@ export const ResultView: React.FC = () => {
           <div className="p-8 space-y-6">
             {/* Hiring Pipeline Notification */}
             {passed && (
-              <div className="bg-emerald-600 rounded-xl p-5 text-white shadow-lg shadow-emerald-200/50 flex items-start gap-4 animate-in slide-in-from-top-2 duration-500">
-                <div className="bg-white/20 p-2 rounded-lg shrink-0">
-                  <Inbox className="w-5 h-5 text-white" />
+              <div className="bg-card border border-border rounded-card p-5 text-foreground shadow-resting flex items-start gap-4 animate-in slide-in-from-top-2 duration-500">
+                <div className="bg-accent p-2 rounded-control shrink-0">
+                  <Inbox className="w-5 h-5 text-(--wv-status-passed)" />
                 </div>
                 <div>
                    <h4 className="font-bold text-sm mb-1 uppercase tracking-wider">Hiring Pipeline Update</h4>
-                   <p className="text-sm text-emerald-50 leading-relaxed font-medium">
+                   <p className="text-sm text-foreground-secondary leading-relaxed font-medium">
                       The hiring manager has added you to the hiring pipeline and you will be contacted for an interview via email.
                    </p>
                 </div>
               </div>
             )}
 
-            <div className="bg-slate-50 p-6 rounded-xl border border-slate-100">
+            <div className="bg-background p-6 rounded-xl border border-border">
               <div className="grid grid-cols-2 gap-4">
-                <div className="text-center">
-                  <p className="text-[10px] text-slate-400 uppercase font-bold tracking-widest">Accuracy Score</p>
-                  <p className="text-3xl font-black text-slate-900 mt-1">{percentage}%</p>
+                <div className="text-left">
+                  <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Accuracy Score</p>
+                  <p className="text-3xl font-black text-foreground mt-1">{percentage}%</p>
                 </div>
-                <div className="text-center border-l border-slate-200">
-                  <p className="text-[10px] text-slate-400 uppercase font-bold tracking-widest">Correct Answers</p>
-                  <p className="text-3xl font-black text-slate-900 mt-1">{result.total_score}/{result.max_score}</p>
+                <div className="text-left border-l border-border">
+                  <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Correct Answers</p>
+                  <p className="text-3xl font-black text-foreground mt-1">{result.total_score}/{result.max_score}</p>
                 </div>
               </div>
             </div>

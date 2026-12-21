@@ -29,7 +29,7 @@ const ProtectedRoute: React.FC<{ children: React.ReactElement }> = ({ children }
   // if (loading) {
   //   return (
   //     <div className="flex h-screen items-center justify-center">
-  //       <div className="h-10 w-10 animate-spin rounded-full border-4 border-gray-300 border-t-blue-600"></div>
+  //       <div className="h-10 w-10 animate-spin rounded-full border-4 border-border-strong border-t-blue-600"></div>
   //     </div>
   //   );
   // }
@@ -45,7 +45,7 @@ const AdminRoute: React.FC<{ children: React.ReactElement }> = ({ children }) =>
   if (loading) {
     return (
       <div className="flex h-screen items-center justify-center">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-gray-300 border-t-blue-600"></div>
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-border-strong border-t-blue-600"></div>
       </div>
     );
   }

@@ -1,3 +1,4 @@
+// wv-ok-file words: "unlocked" identifiers below mirror the API contract's field name, not interface copy
 import { useMemo, useState, FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -55,13 +56,13 @@ const ResourceRow = ({ resource }: { resource: TrainingResource }) => {
       href={resource.url}
       target="_blank"
       rel="noreferrer"
-      className="flex items-center gap-3 rounded-lg border border-slate-100 bg-white px-4 py-3 hover:border-slate-200 hover:shadow-sm transition-all"
+      className="flex items-center gap-3 rounded-lg border border-border bg-white px-4 py-3 hover:border-border hover:shadow-sm transition-all"
     >
-      <div className="w-9 h-9 rounded-md bg-slate-50 flex items-center justify-center shrink-0">
-        <Icon className="w-4 h-4 text-slate-600" />
+      <div className="w-9 h-9 rounded-md bg-background flex items-center justify-center shrink-0">
+        <Icon className="w-4 h-4 text-foreground-secondary" />
       </div>
-      <span className="text-sm font-medium text-slate-700 flex-1">{resource.label}</span>
-      <span className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
+      <span className="text-sm font-medium text-foreground-secondary flex-1">{resource.label}</span>
+      <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
         {resource.type}
       </span>
     </a>
@@ -91,7 +92,7 @@ export const TrainingCourse = ({
 
   const handleUnlock = () => {
     purchase.mutate(skillName, {
-      onSuccess: () => toast.success(`${course.title} unlocked`),
+      onSuccess: () => toast.success(`${course.title} is now yours`),
       onError: (e) => toast.error(e instanceof Error ? e.message : "Payment failed"),
     });
   };
@@ -167,7 +168,7 @@ export const TrainingCourse = ({
   const BackLink = (
     <button
       onClick={onBack}
-      className="flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-900"
+      className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
     >
       <ArrowLeft className="w-4 h-4" /> Back to Training Center
     </button>
@@ -178,7 +179,7 @@ export const TrainingCourse = ({
     return (
       <div className="space-y-6">
         {BackLink}
-        <div className="h-64 rounded-xl border border-slate-100 bg-white animate-pulse" />
+        <div className="h-64 rounded-xl border border-border bg-white animate-pulse" />
       </div>
     );
   }
@@ -187,49 +188,49 @@ export const TrainingCourse = ({
     return (
       <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
         {BackLink}
-        <div className="max-w-2xl mx-auto bg-white rounded-xl border border-slate-100 overflow-hidden">
-          <div className="bg-slate-900 text-white p-8 text-center">
-            <div className="w-14 h-14 rounded-xl bg-white/10 flex items-center justify-center mx-auto mb-4">
-              <Lock className="w-7 h-7 text-amber-400" />
+        <div className="max-w-2xl mx-auto bg-white rounded-xl border border-border overflow-hidden">
+          <div className="bg-commit text-white p-8 text-left">
+            <div className="w-14 h-14 rounded-xl bg-white/10 flex items-center justify-center mb-4">
+              <Lock className="w-7 h-7 text-muted-foreground" />
             </div>
-            <Badge className="bg-amber-500 text-white border-none mb-3">Premium Training</Badge>
+            <Badge className="bg-status-waiting text-white border-none mb-3">Premium Training</Badge>
             <h1 className="text-2xl font-bold tracking-tight">{course.title}</h1>
-            <p className="text-slate-300 mt-2 max-w-md mx-auto text-sm leading-relaxed">
+            <p className="text-muted-foreground mt-2 max-w-md mx-auto text-sm leading-relaxed">
               {course.description}
             </p>
           </div>
 
           <div className="p-8">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-3">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-3">
               What's included
             </p>
             <ul className="space-y-2.5 mb-6">
-              <li className="flex items-center gap-3 text-sm text-slate-700">
-                <PlayCircle className="w-4 h-4 text-blue-600 shrink-0" />
+              <li className="flex items-center gap-3 text-sm text-foreground-secondary">
+                <PlayCircle className="w-4 h-4 text-primary shrink-0" />
                 {course.modules.length} guided video modules
               </li>
-              <li className="flex items-center gap-3 text-sm text-slate-700">
-                <FileText className="w-4 h-4 text-blue-600 shrink-0" />
+              <li className="flex items-center gap-3 text-sm text-foreground-secondary">
+                <FileText className="w-4 h-4 text-primary shrink-0" />
                 {course.resources.length} downloadable resources
               </li>
-              <li className="flex items-center gap-3 text-sm text-slate-700">
-                <ListChecks className="w-4 h-4 text-blue-600 shrink-0" />
+              <li className="flex items-center gap-3 text-sm text-foreground-secondary">
+                <ListChecks className="w-4 h-4 text-primary shrink-0" />
                 {course.quiz.length}-question quick assessment
               </li>
             </ul>
 
-            <div className="rounded-xl border border-slate-100 bg-slate-50/60 p-5 flex items-center justify-between">
+            <div className="rounded-xl border border-border bg-background/60 p-5 flex items-center justify-between">
               <div>
-                <p className="text-3xl font-black text-slate-900">{formatPrice()}</p>
-                <p className="text-xs text-slate-500">One-time payment · lifetime access</p>
+                <p className="text-3xl font-black text-foreground">{formatPrice()}</p>
+                <p className="text-xs text-muted-foreground">One-time payment · lifetime access</p>
               </div>
               <Button size="lg" onClick={handleUnlock} disabled={purchase.isPending}>
                 <CreditCard className="w-4 h-4 mr-2" />
-                {purchase.isPending ? "Processing..." : `Unlock for ${formatPrice()}`}
+                {purchase.isPending ? "Processing..." : `Buy this course · ${formatPrice()}`}
               </Button>
             </div>
 
-            <p className="text-[11px] text-slate-400 mt-4 flex items-center justify-center gap-1.5">
+            <p className="text-[11px] text-muted-foreground mt-4 flex items-center justify-center gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5" /> Secure checkout · 30-day money-back guarantee
             </p>
           </div>
@@ -242,29 +243,29 @@ export const TrainingCourse = ({
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
       <button
         onClick={onBack}
-        className="flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-900"
+        className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="w-4 h-4" /> Back to Training Center
       </button>
 
       {/* Course header */}
-      <div className="bg-white rounded-xl border border-slate-100 p-6">
+      <div className="bg-white rounded-xl border border-border p-6">
         <div className="flex items-start justify-between gap-4">
           <div>
             <Badge variant="secondary" className="mb-2">
               Training Course
             </Badge>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">{course.title}</h1>
-            <p className="text-slate-500 mt-1 max-w-2xl">{course.description}</p>
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">{course.title}</h1>
+            <p className="text-muted-foreground mt-1 max-w-2xl">{course.description}</p>
           </div>
           <div className="text-right shrink-0 hidden sm:block">
-            <p className="text-[10px] uppercase font-bold tracking-widest text-slate-400">Progress</p>
-            <p className="text-2xl font-black text-slate-900">{moduleProgress}%</p>
+            <p className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground">Progress</p>
+            <p className="text-2xl font-black text-foreground">{moduleProgress}%</p>
           </div>
         </div>
         <div className="mt-4">
-          <Progress value={moduleProgress} className="[&_[data-slot=progress-indicator]]:bg-blue-500" />
-          <p className="text-xs text-slate-400 mt-1.5">
+          <Progress value={moduleProgress} className="[&_[data-slot=progress-indicator]]:bg-primary" />
+          <p className="text-xs text-muted-foreground mt-1.5">
             {completedCount} of {course.modules.length} modules completed
           </p>
         </div>
@@ -274,7 +275,7 @@ export const TrainingCourse = ({
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Video player + active module */}
           <div className="lg:col-span-2 space-y-4">
-            <div className="bg-black rounded-xl overflow-hidden border border-slate-200">
+            <div className="bg-black rounded-xl overflow-hidden border border-border">
               <video
                 key={activeModule.id}
                 src={activeModule.videoUrl}
@@ -283,13 +284,13 @@ export const TrainingCourse = ({
                 className="w-full aspect-video bg-black"
               />
             </div>
-            <div className="bg-white rounded-xl border border-slate-100 p-6">
-              <div className="flex items-center gap-2 text-xs text-slate-400 font-medium mb-1">
+            <div className="bg-white rounded-xl border border-border p-6">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium mb-1">
                 <Clock className="w-3.5 h-3.5" /> {activeModule.durationLabel} · Module{" "}
                 {activeIndex + 1} of {course.modules.length}
               </div>
-              <h2 className="text-lg font-semibold text-slate-900">{activeModule.title}</h2>
-              <p className="text-sm text-slate-600 mt-1 leading-relaxed">{activeModule.description}</p>
+              <h2 className="text-lg font-semibold text-foreground">{activeModule.title}</h2>
+              <p className="text-sm text-foreground-secondary mt-1 leading-relaxed">{activeModule.description}</p>
               <div className="mt-4">
                 <Button onClick={markCompleteAndContinue} disabled={!canComplete}>
                   {completed[activeModule.id] ? "Completed" : "Mark complete"}
@@ -300,7 +301,7 @@ export const TrainingCourse = ({
                   )}
                 </Button>
                 {!canComplete && (
-                  <p className="text-xs text-slate-400 mt-2 flex items-center gap-1.5">
+                  <p className="text-xs text-muted-foreground mt-2 flex items-center gap-1.5">
                     <Lock className="w-3.5 h-3.5" /> Watch the full video to unlock this module.
                   </p>
                 )}
@@ -310,8 +311,8 @@ export const TrainingCourse = ({
 
           {/* Module list + resources */}
           <div className="space-y-6">
-            <div className="bg-white rounded-xl border border-slate-100 p-5">
-              <h3 className="text-sm font-semibold text-slate-900 mb-3">Modules</h3>
+            <div className="bg-white rounded-xl border border-border p-5">
+              <h3 className="text-sm font-semibold text-foreground mb-3">Modules</h3>
               <div className="space-y-1">
                 {course.modules.map((m, i) => {
                   const unlocked = isUnlocked(i);
@@ -321,28 +322,28 @@ export const TrainingCourse = ({
                       disabled={!unlocked}
                       onClick={() => unlocked && setActiveIndex(i)}
                       className={`w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${
-                        i === activeIndex ? "bg-slate-100" : unlocked ? "hover:bg-slate-50" : "opacity-60 cursor-not-allowed"
+                        i === activeIndex ? "bg-muted" : unlocked ? "hover:bg-background" : "opacity-60 cursor-not-allowed"
                       }`}
                     >
                       {completed[m.id] ? (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <CheckCircle2 className="w-4 h-4 text-(--wv-status-passed) shrink-0" />
                       ) : !unlocked ? (
-                        <Lock className="w-4 h-4 text-slate-300 shrink-0" />
+                        <Lock className="w-4 h-4 text-muted-foreground shrink-0" />
                       ) : i === activeIndex ? (
-                        <PlayCircle className="w-4 h-4 text-blue-600 shrink-0" />
+                        <PlayCircle className="w-4 h-4 text-primary shrink-0" />
                       ) : (
-                        <Circle className="w-4 h-4 text-slate-300 shrink-0" />
+                        <Circle className="w-4 h-4 text-muted-foreground shrink-0" />
                       )}
-                      <span className="text-sm text-slate-700 flex-1 leading-tight">{m.title}</span>
-                      <span className="text-[11px] text-slate-400">{m.durationLabel}</span>
+                      <span className="text-sm text-foreground-secondary flex-1 leading-tight">{m.title}</span>
+                      <span className="text-[11px] text-muted-foreground">{m.durationLabel}</span>
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            <div className="bg-white rounded-xl border border-slate-100 p-5">
-              <h3 className="text-sm font-semibold text-slate-900 mb-3">Resources</h3>
+            <div className="bg-white rounded-xl border border-border p-5">
+              <h3 className="text-sm font-semibold text-foreground mb-3">Resources</h3>
               <div className="space-y-2">
                 {course.resources.map((r) => (
                   <ResourceRow key={r.label} resource={r} />
@@ -350,19 +351,19 @@ export const TrainingCourse = ({
               </div>
             </div>
 
-            <div className="bg-slate-900 rounded-xl p-5 text-white">
+            <div className="bg-commit rounded-xl p-5 text-white">
               <div className="flex items-center gap-2 mb-1.5">
-                <ListChecks className="w-4 h-4 text-emerald-400" />
+                <ListChecks className="w-4 h-4 text-(--wv-status-passed)" />
                 <h3 className="text-sm font-semibold">Quick Assessment</h3>
               </div>
-              <p className="text-xs text-slate-300 mb-4">
+              <p className="text-xs text-muted-foreground mb-4">
                 {course.quiz.length} questions · pass at {Math.round(course.passMark * 100)}%.
-                {!allModulesDone && " Complete all modules to unlock."}
+                {!allModulesDone && " Finish every module to take it."}
               </p>
               <Button
                 variant="secondary"
                 disabled={!allModulesDone}
-                className="w-full bg-white text-slate-900 hover:bg-slate-100 disabled:opacity-50"
+                className="w-full bg-white text-foreground hover:bg-muted disabled:opacity-50"
                 onClick={() => {
                   setQuizMode(true);
                   setSubmitted(false);
@@ -381,12 +382,12 @@ export const TrainingCourse = ({
         </div>
       ) : (
         /* Quick assessment */
-        <div className="bg-white rounded-xl border border-slate-100 p-6 max-w-2xl">
+        <div className="bg-white rounded-xl border border-border p-6 max-w-2xl">
           <div className="flex items-center justify-between mb-5">
-            <h2 className="text-lg font-semibold text-slate-900">Quick Assessment · {course.title}</h2>
+            <h2 className="text-lg font-semibold text-foreground">Quick Assessment · {course.title}</h2>
             <button
               onClick={() => setQuizMode(false)}
-              className="text-sm text-slate-500 hover:text-slate-900"
+              className="text-sm text-muted-foreground hover:text-foreground"
             >
               Back to course
             </button>
@@ -395,20 +396,20 @@ export const TrainingCourse = ({
           {submitted && (
             <div
               className={`rounded-xl p-5 mb-6 flex items-start gap-3 ${
-                passed ? "bg-emerald-50 border border-emerald-100" : "bg-red-50 border border-red-100"
+                passed ? "bg-muted border border-border" : "bg-muted border border-border"
               }`}
             >
               {passed ? (
-                <Award className="w-6 h-6 text-emerald-600 shrink-0" />
+                <Award className="w-6 h-6 text-(--wv-status-passed) shrink-0" />
               ) : (
-                <XCircle className="w-6 h-6 text-red-600 shrink-0" />
+                <XCircle className="w-6 h-6 text-destructive shrink-0" />
               )}
               <div>
-                <p className={`font-semibold ${passed ? "text-emerald-800" : "text-red-800"}`}>
+                <p className={`font-semibold ${passed ? "text-(--wv-status-passed)" : "text-destructive"}`}>
                   {passed ? "Passed — nicely done!" : "Not quite yet"} · {correctCount}/
                   {course.quiz.length} correct
                 </p>
-                <p className="text-sm text-slate-600 mt-0.5">
+                <p className="text-sm text-foreground-secondary mt-0.5">
                   {passed
                     ? "You're ready — head back and retake the real assessment."
                     : "Review the modules and try the quick assessment again."}
@@ -420,18 +421,18 @@ export const TrainingCourse = ({
           {submitted && passed && (
             <div className="mb-6 space-y-4">
               {/* Certificate preview */}
-              <div className="rounded-xl border-2 border-slate-900 p-6 text-center bg-gradient-to-b from-white to-slate-50">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+              <div className="rounded-xl border-2 border-commit p-6 text-left bg-card">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
                   Workervet · Certificate of Completion
                 </p>
-                <div className="my-3 mx-auto w-12 h-12 rounded-full bg-amber-50 flex items-center justify-center">
-                  <Award className="w-6 h-6 text-amber-500" />
+                <div className="my-3 mx-auto w-12 h-12 rounded-full bg-muted flex items-center justify-center">
+                  <Award className="w-6 h-6 text-(--wv-status-waiting)" />
                 </div>
-                <p className="text-xs text-slate-500">This certifies that</p>
-                <p className="text-xl font-bold text-slate-900 mt-0.5">{candidateName}</p>
-                <p className="text-xs text-slate-500 mt-1">has completed</p>
-                <p className="text-base font-semibold text-blue-600">{course.title}</p>
-                <p className="text-xs text-slate-400 mt-2">
+                <p className="text-xs text-muted-foreground">This certifies that</p>
+                <p className="text-xl font-bold text-foreground mt-0.5">{candidateName}</p>
+                <p className="text-xs text-muted-foreground mt-1">has completed</p>
+                <p className="text-base font-semibold text-primary">{course.title}</p>
+                <p className="text-xs text-muted-foreground mt-2">
                   Score {scorePercent}% · {dateLabel} · ID {certId}
                 </p>
               </div>
@@ -450,18 +451,18 @@ export const TrainingCourse = ({
               </div>
 
               {hardCopyOpen && (
-                <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-5 animate-in fade-in slide-in-from-top-1 duration-200">
+                <div className="rounded-xl border border-border bg-background/60 p-5 animate-in fade-in slide-in-from-top-1 duration-200">
                   {hardCopy.isSuccess ? (
-                    <div className="text-center py-2">
-                      <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto mb-2" />
-                      <p className="font-semibold text-slate-900">Request received</p>
-                      <p className="text-sm text-slate-500">
+                    <div className="text-left py-2">
+                      <CheckCircle2 className="w-8 h-8 text-(--wv-status-passed) mb-2" />
+                      <p className="font-semibold text-foreground">Request received</p>
+                      <p className="text-sm text-muted-foreground">
                         Your printed certificate will be posted to the address provided.
                       </p>
                     </div>
                   ) : (
                     <form onSubmit={submitHardCopy} className="space-y-3">
-                      <p className="text-sm font-medium text-slate-900">
+                      <p className="text-sm font-medium text-foreground">
                         Ship a printed, framed certificate — {formatPrice(CERTIFICATE_HARDCOPY_FEE)}
                       </p>
                       <Input
@@ -502,7 +503,7 @@ export const TrainingCourse = ({
           <div className="space-y-6">
             {course.quiz.map((q, qi) => (
               <div key={q.id}>
-                <p className="text-sm font-medium text-slate-900 mb-2">
+                <p className="text-sm font-medium text-foreground mb-2">
                   {qi + 1}. {q.question}
                 </p>
                 <div className="space-y-2">
@@ -517,12 +518,12 @@ export const TrainingCourse = ({
                         onClick={() => setAnswers((a) => ({ ...a, [q.id]: oi }))}
                         className={`w-full flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left text-sm transition-colors ${
                           showState && isAnswer
-                            ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                            ? "border-status-passed bg-muted text-(--wv-status-passed)"
                             : showState && selected && !isAnswer
-                            ? "border-red-300 bg-red-50 text-red-800"
+                            ? "border-destructive bg-muted text-destructive"
                             : selected
-                            ? "border-slate-900 bg-slate-50 text-slate-900"
-                            : "border-slate-200 text-slate-600 hover:border-slate-300"
+                            ? "border-commit bg-background text-foreground"
+                            : "border-border text-foreground-secondary hover:border-border-strong"
                         }`}
                       >
                         {showState && isAnswer ? (
@@ -530,9 +531,9 @@ export const TrainingCourse = ({
                         ) : showState && selected && !isAnswer ? (
                           <XCircle className="w-4 h-4 shrink-0" />
                         ) : selected ? (
-                          <span className="w-4 h-4 rounded-full bg-slate-900 shrink-0" />
+                          <span className="w-4 h-4 rounded-full bg-commit shrink-0" />
                         ) : (
-                          <Circle className="w-4 h-4 text-slate-300 shrink-0" />
+                          <Circle className="w-4 h-4 text-muted-foreground shrink-0" />
                         )}
                         {opt}
                       </button>

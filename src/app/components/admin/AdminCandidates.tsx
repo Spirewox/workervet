@@ -65,15 +65,15 @@ export const AdminCandidatesPage = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold text-slate-900">Candidates</h1>
-        <p className="text-slate-500">
+        <h1 className="text-3xl font-bold text-foreground">Candidates</h1>
+        <p className="text-muted-foreground">
           {meta ? `${meta.total} candidate${meta.total === 1 ? "" : "s"}` : "Browse and search all candidates."}
         </p>
       </div>
 
       <form onSubmit={submitSearch} className="flex gap-2 max-w-md">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
             aria-label="Search candidates"
             placeholder="Search by name or email…"
@@ -101,19 +101,19 @@ export const AdminCandidatesPage = () => {
           <TableBody>
             {isError ? (
               <TableRow>
-                <TableCell colSpan={7} className="text-center text-red-600 py-8">
+                <TableCell colSpan={7} className="text-left text-destructive py-8">
                   Couldn’t load candidates.
                 </TableCell>
               </TableRow>
             ) : isLoading ? (
               <TableRow>
-                <TableCell colSpan={7} className="text-center text-slate-400 py-8">
+                <TableCell colSpan={7} className="text-left text-muted-foreground py-8">
                   Loading…
                 </TableCell>
               </TableRow>
             ) : rows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="text-center text-slate-400 py-8">
+                <TableCell colSpan={7} className="text-left text-muted-foreground py-8">
                   {search ? `No candidates match “${search}”.` : "No candidates yet."}
                 </TableCell>
               </TableRow>
@@ -126,16 +126,16 @@ export const AdminCandidatesPage = () => {
                     className="cursor-pointer"
                     onClick={() => navigate(`/admin/candidates/${c._id}`)}
                   >
-                    <TableCell className="font-medium text-slate-900">{c.full_name}</TableCell>
-                    <TableCell className="text-slate-600">{c.email}</TableCell>
-                    <TableCell className="text-slate-600">{deptLabel(c.target_department)}</TableCell>
+                    <TableCell className="font-medium text-foreground">{c.full_name}</TableCell>
+                    <TableCell className="text-foreground-secondary">{c.email}</TableCell>
+                    <TableCell className="text-foreground-secondary">{deptLabel(c.target_department)}</TableCell>
                     <TableCell>
                       {result ? (
                         <Badge variant={result === "pass" ? "default" : "destructive"}>
                           {result === "pass" ? "Passed" : "Not Passed"}
                         </Badge>
                       ) : (
-                        <span className="text-slate-400 text-sm">—</span>
+                        <span className="text-muted-foreground text-sm">—</span>
                       )}
                     </TableCell>
                     <TableCell>
@@ -145,7 +145,7 @@ export const AdminCandidatesPage = () => {
                         <Badge variant="secondary">Inactive</Badge>
                       )}
                     </TableCell>
-                    <TableCell className="text-right text-slate-500">
+                    <TableCell className="text-right text-muted-foreground">
                       {fmtDate(c.recent_activity?.submitted_at)}
                     </TableCell>
                     <TableCell className="text-right">
@@ -171,7 +171,7 @@ export const AdminCandidatesPage = () => {
 
       {totalPages > 1 && (
         <div className="flex items-center justify-between">
-          <span className="text-sm text-slate-500">
+          <span className="text-sm text-muted-foreground">
             Page {meta?.page ?? page} of {totalPages}
           </span>
           <div className="flex gap-2">

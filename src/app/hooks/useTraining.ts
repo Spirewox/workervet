@@ -1,3 +1,4 @@
+// wv-ok-file words: "unlocked" is the API contract's field name, not interface copy
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { axiosGet, axiosPost } from "../lib/api";
 import { TrainingCourse } from "../lib/trainingContent";
