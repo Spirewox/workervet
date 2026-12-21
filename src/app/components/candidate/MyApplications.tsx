@@ -46,7 +46,7 @@ const STATUS_META: Record<
   under_review: { label: "Under review", variant: "secondary" },
   shortlisted: { label: "Shortlisted", variant: "warning" },
   hired: { label: "Hired", variant: "success" },
-  rejected: { label: "Not Selected", variant: "destructive" },
+  rejected: { label: "Not selected", variant: "destructive" },
 };
 
 const formatDate = (value?: Date | string | null) => {
@@ -63,50 +63,28 @@ const formatDate = (value?: Date | string | null) => {
 const departmentId = (dept?: string | Department) =>
   typeof dept === "string" ? dept : dept?._id;
 
-// Tailwind-friendly colour for a percentage score.
-const scoreTone = (percentage: number) => {
-  if (percentage >= 70) return { text: "text-(--wv-status-passed)", bar: "[&_[data-slot=progress-indicator]]:bg-status-passed" };
-  if (percentage >= 40) return { text: "text-(--wv-status-waiting)", bar: "[&_[data-slot=progress-indicator]]:bg-status-waiting" };
-  return { text: "text-destructive", bar: "[&_[data-slot=progress-indicator]]:bg-destructive" };
-};
 
 const ResultBreakdown = ({
   result,
   departmentId,
-  courseTitle,
 }: {
   result?: IApplicationResult;
   departmentId?: string;
-  courseTitle?: string;
 }) => {
   const navigate = useNavigate();
-  const [retaking, setRetaking] = useState(false);
   const [showBreakdown, setShowBreakdown] = useState(false);
-
-  const handleRetake = async () => {
-    if (!departmentId) return;
-    try {
-      setRetaking(true);
-      await axiosPost(`assessment/candidate/departments/${departmentId}`, {}, true);
-      navigate(`/assessment/${encodeURIComponent(departmentId)}`);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Couldn't start the assessment");
-    } finally {
-      setRetaking(false);
-    }
-  };
 
   if (!result || (!result.submitted_at && result.status !== "in_progress")) {
     return (
-      <div className="rounded-xl border border-dashed border-border bg-background/60 p-4 text-left">
-        <p className="text-xs text-muted-foreground mb-2">No assessment results yet for this role.</p>
+      <div className="border-t border-border pt-4 space-y-3">
+        <p className="text-sm text-muted-foreground">No test on record for this job yet.</p>
         <Button
           variant="outline"
-          size="sm"
+          className="w-full"
           onClick={() => departmentId && navigate(`/assessment/${encodeURIComponent(departmentId)}`)}
           disabled={!departmentId}
         >
-          Take Assessment
+          Take the test
         </Button>
       </div>
     );
@@ -114,10 +92,9 @@ const ResultBreakdown = ({
 
   const passed = result.result === "pass";
   const inProgress = result.status === "in_progress" && !result.submitted_at;
-  const tone = scoreTone(result.percentage ?? 0);
 
   return (
-    <div className="rounded-xl border border-border bg-background/60 p-4 space-y-3">
+    <div className="border-t border-border pt-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-label tracking-label font-semibold uppercase text-muted-foreground">
           Test result
@@ -139,28 +116,28 @@ const ResultBreakdown = ({
 
       {!inProgress && (
         <>
-          <div className="flex items-end justify-between">
-            <div>
-              <p className="text-[10px] text-muted-foreground uppercase font-semibold tracking-wider">Score</p>
-              <p className="text-sm font-semibold text-foreground-secondary">{result.score || "—"}</p>
-            </div>
-            <div className="text-right">
-              <p className="text-[10px] text-muted-foreground uppercase font-semibold tracking-wider">Accuracy</p>
-              <p className={`text-2xl font-black ${tone.text}`}>{result.percentage ?? 0}%</p>
-            </div>
+          <div className="flex items-baseline justify-between">
+            <p className="font-display font-extrabold text-2xl tracking-display text-foreground">
+              {result.percentage ?? 0}%
+            </p>
+            <p className="text-sm text-muted-foreground">{result.score || "—"} correct</p>
           </div>
-          <Progress value={result.percentage ?? 0} className={tone.bar} />
+          <Progress value={result.percentage ?? 0} className="h-1.5" />
         </>
       )}
 
-      {result.submitted_at && (
-        <p className="text-[11px] text-muted-foreground">Submitted {formatDate(result.submitted_at)}</p>
-      )}
+      <p className="text-xs text-muted-foreground">
+        {inProgress
+          ? "The test is still open."
+          : result.submitted_at
+            ? `Submitted ${formatDate(result.submitted_at)} · pass mark 70%`
+            : "Pass mark 70%"}
+      </p>
 
       {!inProgress && !!result.skills?.length && (
         <div>
           <button
-            onClick={() => setShowBreakdown((s) => !s)}
+            onClick={() => setShowBreakdown((v) => !v)}
             className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
           >
             <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showBreakdown ? "rotate-180" : ""}`} />
@@ -168,47 +145,84 @@ const ResultBreakdown = ({
           </button>
           {showBreakdown && (
             <div className="mt-3 space-y-2.5 animate-in fade-in slide-in-from-top-1 duration-200">
-              {result.skills.map((skill) => {
-                const t = scoreTone(skill.percentage);
-                return (
-                  <div key={skill.skill_name} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-foreground-secondary">{skill.skill_name}</span>
-                      <span className={`font-semibold ${t.text}`}>{skill.percentage}%</span>
-                    </div>
-                    <Progress value={skill.percentage} className={`h-1.5 ${t.bar}`} />
+              {result.skills.map((skill) => (
+                <div key={skill.skill_name} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-foreground-secondary">{skill.skill_name}</span>
+                    <span className="font-semibold text-foreground tabular-nums">{skill.percentage}%</span>
                   </div>
-                );
-              })}
+                  <Progress value={skill.percentage} className="h-1" />
+                </div>
+              ))}
             </div>
           )}
         </div>
       )}
+    </div>
+  );
+};
 
-      {!inProgress && passed && result.assessment_id && (
+// The card's actions, pinned to its foot so every card in the row lines up.
+const CardActions = ({
+  result,
+  departmentId,
+  courseTitle,
+  jobId,
+}: {
+  result?: IApplicationResult;
+  departmentId?: string;
+  courseTitle?: string;
+  jobId?: string;
+}) => {
+  const navigate = useNavigate();
+  const [retaking, setRetaking] = useState(false);
+
+  const handleRetake = async () => {
+    if (!departmentId) return;
+    try {
+      setRetaking(true);
+      await axiosPost(`assessment/candidate/departments/${departmentId}`, {}, true);
+      navigate(`/assessment/${encodeURIComponent(departmentId)}`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't start the test");
+    } finally {
+      setRetaking(false);
+    }
+  };
+
+  const submitted = !!result?.submitted_at;
+  const passed = result?.result === "pass";
+  const failed = submitted && !passed;
+
+  return (
+    <div className="mt-auto border-t border-border pt-4 flex flex-col gap-2">
+      {submitted && passed && result?.assessment_id && (
         <CertificateAction
           assessmentId={result.assessment_id}
-          courseTitle={courseTitle || "Assessment"}
+          courseTitle={courseTitle || "Test"}
           scoreLabel={`${result.percentage ?? 0}%`}
           className="w-full"
         />
       )}
-
-      {!inProgress && !passed && (
-        <div className="pt-1 flex flex-col gap-2">
+      {failed && (
+        <>
           <Button variant="outline" className="w-full" onClick={handleRetake} disabled={retaking || !departmentId}>
             <RotateCcw className="w-3.5 h-3.5" />
             {retaking ? "Starting the test..." : "Retake the test"}
           </Button>
-          <Button
-            variant="outline"
-            className="w-full"
-            onClick={() => navigate("/dashboard/training")}
-          >
+          <Button variant="outline" className="w-full" onClick={() => navigate("/dashboard/training")}>
             <GraduationCap className="w-3.5 h-3.5" /> Open training
           </Button>
-        </div>
+        </>
       )}
+      <Button
+        variant="ghost"
+        className="w-full text-foreground-secondary"
+        disabled={!jobId}
+        onClick={() => jobId && navigate(`/jobs/${jobId}`)}
+      >
+        View job <ArrowRight className="w-4 h-4" />
+      </Button>
     </div>
   );
 };
@@ -339,10 +353,11 @@ export const MyApplicationsPage = () => {
               return (
                 <div
                   key={application._id}
-                  className="group bg-white rounded-xl border border-border p-6 hover:border-border hover:shadow-xl transition-all duration-300 flex flex-col"
+                  className="bg-card rounded-card shadow-resting hover:shadow-raised transition-shadow p-6 flex flex-col gap-4"
                 >
-                  <div className="flex items-start gap-3 mb-3">
-                    <div className="w-10 h-10 rounded-lg bg-accent text-primary flex items-center justify-center font-bold text-sm border border-border shrink-0">
+                  {/* Job */}
+                  <div className="flex items-start gap-3">
+                    <div className="w-10 h-10 rounded-control bg-accent text-primary flex items-center justify-center font-bold text-sm shrink-0">
                       {department?.department_name?.substring(0, 2).toUpperCase() || "JB"}
                     </div>
                     <div className="min-w-0 flex-1">
@@ -357,34 +372,25 @@ export const MyApplicationsPage = () => {
                     </div>
                   </div>
 
-                  <div className="flex items-center flex-wrap gap-x-3 gap-y-1.5 text-xs font-medium text-muted-foreground mb-4">
+                  {/* Standing, where and when */}
+                  <div className="flex items-center flex-wrap gap-x-2 gap-y-1.5 text-xs text-muted-foreground">
                     <Badge variant={status.variant}>{status.label}</Badge>
                     {job?.location && (
                       <span className="flex items-center gap-1">
                         <MapPin className="w-3 h-3" /> {job.location}
                       </span>
                     )}
-                    {application.createdAt && (
-                      <span>Applied {formatDate(application.createdAt)}</span>
-                    )}
+                    {application.createdAt && <span>Applied {formatDate(application.createdAt)}</span>}
                   </div>
 
-                  <ResultBreakdown
+                  <ResultBreakdown result={result} departmentId={deptId} />
+
+                  <CardActions
                     result={result}
                     departmentId={deptId}
                     courseTitle={department?.department_name}
+                    jobId={job?._id}
                   />
-
-                  <div className="mt-4">
-                    <Button
-                      variant="outline"
-                      className="w-full"
-                      disabled={!job?._id}
-                      onClick={() => job?._id && navigate(`/jobs/${job._id}`)}
-                    >
-                      View job <ArrowRight className="w-4 h-4 ml-2" />
-                    </Button>
-                  </div>
                 </div>
               );
             })}

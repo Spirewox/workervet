@@ -15,13 +15,6 @@ import { axiosPost } from "../../lib/api";
 
 const PASS_THRESHOLD = 70;
 
-const scoreTone = (percentage: number) => {
-  if (percentage >= PASS_THRESHOLD)
-    return { text: "text-(--wv-status-passed)", bar: "[&_[data-slot=progress-indicator]]:bg-status-passed" };
-  if (percentage >= 40)
-    return { text: "text-(--wv-status-waiting)", bar: "[&_[data-slot=progress-indicator]]:bg-status-waiting" };
-  return { text: "text-destructive", bar: "[&_[data-slot=progress-indicator]]:bg-destructive" };
-};
 
 const formatDate = (value?: Date | string | null) => {
   if (!value) return "";
@@ -46,18 +39,15 @@ const ScoreBreakdown = ({ skills }: { skills?: { skill_name: string; percentage:
 
       {open && (
         <div className="mt-3 space-y-2.5 animate-in fade-in slide-in-from-top-1 duration-200">
-          {skills.map((skill) => {
-            const tone = scoreTone(skill.percentage);
-            return (
-              <div key={skill.skill_name} className="space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-foreground-secondary">{skill.skill_name}</span>
-                  <span className={`font-semibold ${tone.text}`}>{skill.percentage}%</span>
-                </div>
-                <Progress value={skill.percentage} className={`h-1.5 ${tone.bar}`} />
+          {skills.map((skill) => (
+            <div key={skill.skill_name} className="space-y-1">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-foreground-secondary">{skill.skill_name}</span>
+                <span className="font-semibold text-foreground tabular-nums">{skill.percentage}%</span>
               </div>
-            );
-          })}
+              <Progress value={skill.percentage} className="h-1" />
+            </div>
+          ))}
         </div>
       )}
     </div>
@@ -136,7 +126,7 @@ export const DashboardOverviewPage = () => {
             const isTarget = user?.target_department === assessment.department;
 
             return (
-              <Card key={assessment.assessment_id} className={`transition-all hover:shadow-md ${isTarget && !isPassed ? 'border-primary/50 ring-1 ring-ring/20 bg-accent/10' : ''}`}>
+              <Card key={assessment.assessment_id} className={`flex flex-col transition-all hover:shadow-md ${isTarget && !isPassed ? 'border-primary/50 ring-1 ring-ring/20 bg-accent/10' : ''}`}>
                 <CardHeader className="pb-3">
                   <div className="flex justify-between items-start gap-2">
                     <div className="flex items-center gap-3 min-w-0">
@@ -158,7 +148,7 @@ export const DashboardOverviewPage = () => {
                     {isPassed ? (
                       <Badge variant="success" className="gap-1"><CheckCircle className="w-3 h-3" /> Certified</Badge>
                     ) : assessment?.result == "fail" ? (
-                      <Badge variant="warning">Retake available</Badge>
+                      <Badge variant="outline">Retake open</Badge>
                     ) : assessment?.status == "in_progress" ? (
                       <Badge variant="outline">In progress</Badge>
                     ) :  (
@@ -167,52 +157,41 @@ export const DashboardOverviewPage = () => {
                   </div>
 
                   {(isPassed || isFailed) && (
-                    (() => {
-                      const tone = scoreTone(assessment.percentage ?? 0);
-                      return (
-                        <div className="mt-4 rounded-lg border border-border bg-background/60 p-3 space-y-2">
-                          <div className="flex items-end justify-between">
-                            <div>
-                              <p className="text-[10px] text-muted-foreground uppercase font-semibold tracking-wider">Score</p>
-                              <p className="text-sm font-semibold text-foreground-secondary">{assessment.score || "—"}</p>
-                            </div>
-                            <div className="text-right">
-                              <p className="text-[10px] text-muted-foreground uppercase font-semibold tracking-wider">Accuracy</p>
-                              <p className={`text-2xl font-black leading-none ${tone.text}`}>{assessment.percentage ?? 0}%</p>
-                            </div>
-                          </div>
-                          <Progress value={assessment.percentage ?? 0} className={tone.bar} />
-                          {assessment.submitted_at && (
-                            <p className="text-[11px] text-muted-foreground">Submitted {formatDate(assessment.submitted_at)}</p>
-                          )}
-                          <ScoreBreakdown skills={assessment.skills} />
-                        </div>
-                      );
-                    })()
+                    <div className="mt-4 border-t border-border pt-3 space-y-2">
+                      <div className="flex items-baseline justify-between">
+                        <p className="font-display font-extrabold text-2xl tracking-display text-foreground">
+                          {assessment.percentage ?? 0}%
+                        </p>
+                        <p className="text-sm text-muted-foreground">{assessment.score || "—"} correct</p>
+                      </div>
+                      <Progress value={assessment.percentage ?? 0} className="h-1.5" />
+                      {assessment.submitted_at && (
+                        <p className="text-xs text-muted-foreground">Submitted {formatDate(assessment.submitted_at)} · pass mark 70%</p>
+                      )}
+                      <ScoreBreakdown skills={assessment.skills} />
+                    </div>
                   )}
 
                   {isFailed && (
-                    <div className="mt-4 rounded-lg border border-border bg-muted/60 p-3">
-                      <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-(--wv-status-waiting)">
-                        <GraduationCap className="w-3.5 h-3.5" /> Suggested Training
-                      </div>
+                    <div className="mt-4 border-t border-border pt-3">
+                      <p className="text-label tracking-label font-semibold uppercase text-muted-foreground">
+                        The way back
+                      </p>
                       {weakCategories.length > 0 ? (
                         <div className="mt-2 flex flex-wrap gap-1.5">
                           {weakCategories.slice(0, 3).map((cat) => (
-                            <Badge key={cat} variant="outline" className="bg-white border-border text-(--wv-status-waiting)">
-                              {cat}
-                            </Badge>
+                            <Badge key={cat} variant="outline">{cat}</Badge>
                           ))}
                         </div>
                       ) : (
-                        <p className="mt-1 text-xs text-(--wv-status-waiting)/80">
-                          Brush up on the categories you missed before retaking.
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          Train the traits you missed, then retake the test.
                         </p>
                       )}
                     </div>
                   )}
                 </CardContent>
-                <CardFooter>
+                <CardFooter className="mt-auto">
                   {
                     isPassed ? (
                       <CertificateAction
@@ -236,7 +215,7 @@ export const DashboardOverviewPage = () => {
                         className="w-full"
                         variant={isTarget ? 'default' : 'outline'}
                       >
-                        {!assessment?.status ? 'Start Assessment' : "Continue Assessment"}
+                        {!assessment?.status ? 'Take the test' : 'Continue the test'}
                         <ArrowRight className="w-4 h-4 ml-2" />
                       </Button>
                     )
