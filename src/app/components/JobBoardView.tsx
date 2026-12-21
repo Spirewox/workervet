@@ -13,6 +13,7 @@ import {
   Share2 
 } from 'lucide-react';
 import { useJobs } from '../hooks/useJobs';
+import { useDepartments } from '../hooks/useSettings';
 import { Department } from '../interface/settings.interface';
 import { Logo } from './Logo';
 
@@ -21,9 +22,11 @@ export const JobBoardView: React.FC = () => {
   const [page , setPage] = useState(1)
   const limit = 20
   const [searchTerm, setSearchTerm] = useState('');
+  const [department, setDepartment] = useState('');
   const [jobToShare, setJobToShare] = useState<JobPosting | null>(null);
   
-  const {data : jobs, isLoading : jobsLoading} = useJobs(true,{page, limit,search : searchTerm})
+  const {data : jobs, isLoading : jobsLoading} = useJobs(true,{page, limit, search : searchTerm, department: department || undefined})
+  const { data: departments } = useDepartments();
   const handleSelectJob = (id: string) => {
     navigate(`/jobs/${id}`);
   };
@@ -76,6 +79,19 @@ export const JobBoardView: React.FC = () => {
                      onChange={(e) => setSearchTerm(e.target.value)}
                  />
              </div>
+         </div>
+
+         {/* One chip per department */}
+         <div className="wv-toolbar mt-4">
+             <button type="button" className="wv-filter" aria-pressed={department === ''} onClick={() => setDepartment('')}>
+                 All departments
+             </button>
+             {departments?.map((dept) => (
+                 <button key={dept._id} type="button" className="wv-filter" aria-pressed={department === dept._id}
+                     onClick={() => setDepartment(dept._id)}>
+                     {dept.department_name}
+                 </button>
+             ))}
          </div>
       </div>
 

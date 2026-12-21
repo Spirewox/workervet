@@ -284,6 +284,7 @@ export const MyApplicationsPage = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
+  const [statusFilter, setStatusFilter] = useState<ApplicationStatus | "all">("all");
   const limit = 12;
 
   const { data, isLoading, isError } = useMyApplications(!!user?._id, { page, limit });
@@ -309,6 +310,10 @@ export const MyApplicationsPage = () => {
     application.result ??
     assessmentByDept.get(departmentId(application.job?.department) ?? "");
 
+  const shown = statusFilter === "all"
+    ? applications
+    : applications.filter((a) => a.status === statusFilter);
+
   return (
     <div className="space-y-6">
       <div>
@@ -320,6 +325,21 @@ export const MyApplicationsPage = () => {
       </div>
 
       <SkillProfilePanel />
+
+      {!isLoading && !isError && applications.length > 0 && (
+        <div className="wv-toolbar">
+          <button type="button" className="wv-filter" aria-pressed={statusFilter === "all"} onClick={() => setStatusFilter("all")}>
+            All
+          </button>
+          {(Object.keys(STATUS_META) as ApplicationStatus[])
+            .filter((k) => applications.some((a) => a.status === k))
+            .map((k) => (
+              <button key={k} type="button" className="wv-filter" aria-pressed={statusFilter === k} onClick={() => setStatusFilter(k)}>
+                {STATUS_META[k].label}
+              </button>
+            ))}
+        </div>
+      )}
 
       {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
@@ -337,13 +357,19 @@ export const MyApplicationsPage = () => {
           <Briefcase className="w-12 h-12 text-muted-foreground mb-3" />
           <p className="text-muted-foreground mb-4">You haven't applied to any jobs yet.</p>
           <Button variant="outline" onClick={() => navigate("/dashboard/jobs")}>
-            Browse the Job Board
+            View open jobs
           </Button>
         </div>
       ) : (
         <>
+          {shown.length === 0 && (
+            <div className="border border-dashed border-border rounded-control bg-white p-8">
+              <p className="font-semibold text-foreground">Nothing with that standing.</p>
+              <p className="text-sm text-muted-foreground mt-1">Pick another filter to see the rest.</p>
+            </div>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-            {applications.map((application) => {
+            {shown.map((application) => {
               const job = application.job;
               const department = job?.department as Department | undefined;
               const status = STATUS_META[application.status] ?? STATUS_META.pending;

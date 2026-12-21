@@ -316,7 +316,7 @@ export const DashboardView: React.FC = () => {
                                 onClick={(e) => { e.stopPropagation(); handleApply(job); }} 
                                 className="flex-1 bg-primary hover:bg-primary-pressed"
                               >
-                                Apply Now
+                                Apply
                               </Button>
                            ) : (
                               <Button 
@@ -324,7 +324,7 @@ export const DashboardView: React.FC = () => {
                                 variant="outline" 
                                 className="flex-1 border-border text-primary hover:bg-accent"
                               >
-                                Take Assessment
+                                Take the test
                               </Button>
                            )}
                            <Button 
@@ -340,7 +340,7 @@ export const DashboardView: React.FC = () => {
                         {!isCertified && (
                            <div className="mt-3 flex items-center justify-center gap-1.5 text-[10px] text-foreground-secondary font-medium bg-muted py-1.5 rounded-md">
                               <ShieldCheck className="w-3 h-3" />
-                              <span>Certification required</span>
+                              <span>The test comes first</span>
                            </div>
                         )}
                     </div>

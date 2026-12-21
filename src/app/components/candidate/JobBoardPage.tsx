@@ -7,7 +7,6 @@ import { useNavigate } from "react-router-dom";
 import { Department } from "../../interface/settings.interface";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
-import { NativeSelect } from "../ui/native-select";
 import { toast } from "react-toastify";
 import { axiosPost } from "../../lib/api";
 import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "../ui/pagination";
@@ -86,44 +85,47 @@ export const JobBoardPage = () => {
     };
   return (
     <div className="space-y-6">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-            <h1 className="text-3xl font-bold tracking-tight text-foreground">Job Board</h1>
-            <p className="text-muted-foreground">Explore opportunities that match your verified skills.</p>
-        </div>
+            <p className="text-label tracking-label uppercase font-semibold text-muted-foreground">Open roles</p>
+            <h1 className="font-display font-extrabold text-h2 tracking-display leading-display text-foreground mt-1">Job board.</h1>
+            <p className="text-muted-foreground mt-2">Every role here hires on character. The test comes with the job.</p>
         </div>
 
-        {/* Filters */}
-        <div className="flex flex-col sm:flex-row gap-3">
-            <div className="relative flex-1">
+        {/* Toolbar: search, then one chip per department */}
+        <div className="space-y-3">
+            <div className="relative max-w-md">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
                 <Input
                     value={searchInput}
                     onChange={(e) => setSearchInput(e.target.value)}
-                    placeholder="Search jobs by title or keyword..."
+                    placeholder="Search by title or keyword"
                     className="pl-9 h-10"
                 />
             </div>
-            <NativeSelect
-                value={department}
-                onChange={(e) => setDepartment(e.target.value)}
-                className="sm:w-56"
-            >
-                <option value="">All departments</option>
+            <div className="wv-toolbar">
+                <button type="button" className="wv-filter" aria-pressed={department === ""} onClick={() => setDepartment("")}>
+                    All departments
+                </button>
                 {departments?.map((dept) => (
-                    <option key={dept._id} value={dept._id}>
+                    <button
+                        key={dept._id}
+                        type="button"
+                        className="wv-filter"
+                        aria-pressed={department === dept._id}
+                        onClick={() => setDepartment(dept._id)}
+                    >
                         {dept.department_name}
-                    </option>
+                    </button>
                 ))}
-            </NativeSelect>
-            {hasFilters && (
-                <Button variant="outline" onClick={clearFilters} className="h-10 shrink-0">
-                    <X className="w-4 h-4 mr-1" /> Clear
-                </Button>
-            )}
+                {hasFilters && (
+                    <button type="button" className="wv-filter" onClick={clearFilters}>
+                        <X className="w-3.5 h-3.5" /> Clear
+                    </button>
+                )}
+            </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
         {jobs?.data?.length === 0 ? (
         <div className="text-left py-12 bg-white rounded-xl border border-dashed border-border col-span-full">
             <Briefcase className="w-12 h-12 text-muted-foreground mb-3" />
@@ -184,7 +186,7 @@ export const JobBoardPage = () => {
                             onClick={(e) => { e.stopPropagation(); handleApply(job); }} 
                             className="flex-1 bg-primary hover:bg-primary-pressed"
                             >
-                            {applyingJobId === job._id ? 'Applying...' : 'Apply Now'}
+                            {applyingJobId === job._id ? 'Applying…' : 'Apply'}
                             </Button>
                         ) : (
                             <Button 
@@ -192,7 +194,7 @@ export const JobBoardPage = () => {
                             variant="outline" 
                             className="flex-1 border-border text-primary hover:bg-accent"
                             >
-                            Take Assessment
+                            Take the test
                             </Button>
                         )}
                         <Button 
@@ -208,7 +210,7 @@ export const JobBoardPage = () => {
                     {!isCertified && (
                         <div className="mt-3 flex items-center justify-center gap-1.5 text-[10px] text-foreground-secondary font-medium bg-muted py-1.5 rounded-md">
                             <ShieldCheck className="w-3 h-3" />
-                            <span>Certification required</span>
+                            <span>The test comes first</span>
                         </div>
                     )}
                 </div>

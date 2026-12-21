@@ -59,7 +59,7 @@ export const JobLandingView: React.FC = () => {
         ? "Applied"
         : isUserCertified
           ? (applying ? "Sending your application..." : "Apply with your certificate")
-          : "Take Assessment";
+          : "Take the test";
 
   const handleAction = async() => {
     if (!user) {
