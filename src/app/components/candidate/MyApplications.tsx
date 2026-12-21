@@ -39,6 +39,7 @@ const STATUS_META: Record<
   pending: { label: "Pending", variant: "outline" },
   under_review: { label: "Under review", variant: "secondary" },
   shortlisted: { label: "Shortlisted", variant: "warning" },
+  interview: { label: "Interview", variant: "secondary" },
   hired: { label: "Hired", variant: "success" },
   rejected: { label: "Not selected", variant: "destructive" },
 };

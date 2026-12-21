@@ -89,7 +89,7 @@ const applications = [
   {
     _id: "app-1",
     job: jobs[0],
-    status: "under_review",
+    status: "interview",
     createdAt: "2026-05-28T10:00:00.000Z",
     assessment: {
       assessment_id: "as-1",
@@ -132,6 +132,26 @@ const applications = [
     status: "shortlisted",
     createdAt: "2026-06-08T11:40:00.000Z",
     // no embedded result -> falls back to department-level assessment below
+  },
+];
+
+// One interview, always two days ahead. Dates here are not ISO text, so recent() leaves them alone.
+const inTwoDays = new Date();
+inTwoDays.setDate(inTwoDays.getDate() + 2);
+inTwoDays.setHours(10, 0, 0, 0);
+const myInterviews = [
+  {
+    _id: "int-1",
+    job: { job_title: "Care assistant", employer_name: "Sample Care Home" },
+    starts_at: inTwoDays.toString(),
+    minutes: 30,
+    held: "link",
+    place: "https://meet.example.com/sample-interview",
+    interviewer: "Tunde Bako",
+    extra: "Have your ID card with you.",
+    call_number: "+234 800 000 0000",
+    reply: "waiting",
+    status: "scheduled",
   },
 ];
 
@@ -765,6 +785,14 @@ const resolve = (config: InternalAxiosRequestConfig): unknown | undefined => {
       jobs.push(job);
       return job;
     }
+    // Candidate answers an invitation to an interview.
+    const answered = path.match(/^interviews\/(.+)\/reply$/);
+    if (answered && method === "post") {
+      const interview = myInterviews.find((i) => i._id === answered[1]);
+      if (!interview) return undefined;
+      interview.reply = body.reply as string;
+      return interview;
+    }
     // Candidate applies to a job.
     if (path === "jobs/application" && method === "post") {
       const jobId = body.job as string;
@@ -911,6 +939,8 @@ const resolve = (config: InternalAxiosRequestConfig): unknown | undefined => {
       typeof window !== "undefined" && window.location.pathname.startsWith("/admin");
     return { data: onAdminRoute ? adminUser : user };
   }
+
+  if (path === "interviews/mine") return myInterviews;
 
   // ---- Admin ----
   if (path === "assessment/metrics") return dashboardMetrics;

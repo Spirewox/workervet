@@ -13,6 +13,7 @@ import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { Progress } from "../ui/progress";
 import { useCandidateAssessmentList, useCandidateAssessmentMetrics, type CandidateAssessmentListRes } from "../../hooks/useDashboard";
+import { MyInterviews } from "./InterviewCard";
 import { TestNextSteps, TraitMarks } from "./TestOutcome";
 import { passedTraits } from "../../lib/traits";
 import { useAuth } from "../../context/AuthContext";
@@ -149,6 +150,8 @@ export const DashboardOverviewPage = () => {
   return (
     <div className="space-y-8">
       <PageHead icon="results" label="Your record" title="Dashboard.">Your tests, certificates and training.</PageHead>
+
+      <MyInterviews enabled={!!user?._id} />
 
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6">

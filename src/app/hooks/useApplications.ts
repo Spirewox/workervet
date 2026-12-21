@@ -6,6 +6,7 @@ export type ApplicationStatus =
   | "pending"
   | "under_review"
   | "shortlisted"
+  | "interview"
   | "rejected"
   | "hired";
 
