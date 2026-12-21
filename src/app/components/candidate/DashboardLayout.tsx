@@ -45,19 +45,19 @@ export const DashboardLayout = () => {
     .split(" ").map((n) => n[0]).join("").substring(0, 2).toUpperCase();
 
   const Sidebar = (
-    <div className="flex flex-col h-full w-64 bg-white border-r border-border">
-      {/* Brand */}
-      <div className="h-16 flex items-center px-5 border-b border-border shrink-0">
-        <Logo className="h-7" sub="Candidate" />
-        <button onClick={() => setMobileOpen(false)} className="md:hidden ml-auto text-muted-foreground hover:text-foreground-secondary">
+    <div className="flex flex-col h-full w-64 gap-5 bg-white border-r border-border px-3 py-5">
+      {/* Brand: the logo alone, on the margin */}
+      <div className="flex items-start px-3 pt-1 shrink-0">
+        <Logo className="h-7" />
+        <button onClick={() => setMobileOpen(false)} className="md:hidden ml-auto text-muted-foreground hover:text-foreground-secondary" aria-label="Close menu">
           <X className="w-5 h-5" />
         </button>
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 overflow-y-auto p-3">
-        <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Candidate</p>
-        <div className="space-y-1">
+      <nav className="flex-1 overflow-y-auto" aria-label="Candidate">
+        <p className="px-3 pb-2 text-label tracking-label font-semibold uppercase text-muted-foreground">Candidate</p>
+        <div className="flex flex-col gap-0.5">
           {NAV.map((item) => {
             const active = isActive(item.path, item.exact);
             const Icon = item.icon;
@@ -67,33 +67,41 @@ export const DashboardLayout = () => {
                 onClick={() => go(item.path)}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "w-full flex items-center gap-3 px-3 py-2.5 rounded-control border-l-2 text-sm font-medium transition-colors",
+                  "w-full flex items-center gap-3 min-h-11 px-3 rounded-control text-[15px] font-semibold transition-colors",
                   active
-                    ? "border-primary bg-accent text-accent-foreground"
-                    : "border-transparent text-foreground-secondary hover:bg-muted hover:text-foreground"
+                    ? "bg-accent text-foreground shadow-[inset_3px_0_0_var(--wv-action)]"
+                    : "text-foreground-secondary hover:bg-muted hover:text-foreground"
                 )}
               >
-                <Icon className="w-4 h-4" /> {item.label}
+                <Icon className="w-5 h-5 shrink-0" strokeWidth={active ? 2.25 : 2} />
+                {item.label}
               </button>
             );
           })}
         </div>
       </nav>
 
-      {/* User footer */}
-      <div className="p-3 border-t border-border shrink-0">
-        <div className="flex items-center gap-3 px-2 py-1.5">
+      {/* Foot: who is signed in, and the way out */}
+      <div className="mt-auto border-t border-border pt-3 px-1 shrink-0">
+        <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-full bg-accent text-primary flex items-center justify-center font-semibold text-sm shrink-0">
             {initials}
           </div>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 leading-tight">
             <p className="text-sm font-semibold text-foreground truncate">{user?.full_name || "Candidate"}</p>
-            <p className="text-[11px] text-muted-foreground truncate">{departmentLabel || "Candidate"}</p>
+            <p className="text-xs text-muted-foreground truncate">{departmentLabel || "Candidate"}</p>
           </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="shrink-0 text-muted-foreground hover:text-foreground"
+            onClick={handleLogout}
+            aria-label="Log out"
+            title="Log out"
+          >
+            <LogOut className="w-4 h-4" />
+          </Button>
         </div>
-        <Button variant="ghost" size="sm" className="w-full justify-start text-muted-foreground hover:text-foreground mt-1" onClick={handleLogout}>
-          <LogOut className="w-4 h-4 mr-2" /> Logout
-        </Button>
       </div>
     </div>
   );
