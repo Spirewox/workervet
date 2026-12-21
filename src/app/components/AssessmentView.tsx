@@ -1,48 +1,29 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { AssessmentResult } from '../types';
-import { addUser } from '../services/dataStore';
-import { useAuth } from '../context/AuthContext';
-import { AssessmentRunner } from './AssessmentRunner';
-import { Loader2 } from "./brand/icons";
-import { useCandidateAssessment } from '../hooks/useAssessment';
+import React from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { axiosPost } from '../lib/api';
+import { useCandidateAssessment } from '../hooks/useAssessment';
+import { AssessmentRunner, type TestAnswer } from './AssessmentRunner';
+import { Loader } from './brand/Loader';
 
 export const AssessmentView: React.FC = () => {
-  const { department } = useParams<{ department: string }>();
+  // A department's test at /assessment/:department, or one trait's at /assessment/trait/:skill.
+  const { department, skill } = useParams<{ department?: string; skill?: string }>();
   const navigate = useNavigate();
-  const { user, login } = useAuth(); // We need login to update the user in context
+  const { data: test, isLoading } = useCandidateAssessment(skill ? `trait/${encodeURIComponent(skill)}` : department ?? '');
 
-  const {data : assessmentData, isLoading : assessmentLoading} = useCandidateAssessment(department)
-  console.log(assessmentData)
-
-  const handleCompleteAssessment = async(
-    answers: { question: string; selected_option: number; }[]
-  ) => {
-    if (!user) return;
-    console.log(answers)
-    const result = await axiosPost(`assessment/${assessmentData.assessment_id}/submit`,{answers},true)
-
+  const submit = async (answers: TestAnswer[]) => {
+    if (!test) return;
+    const result = await axiosPost(`assessment/${test.assessment_id}/submit`, { answers }, true);
     navigate('/result', { state: { result } });
   };
 
-  if (assessmentLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="text-left">
-          <Loader2 className="h-10 w-10 animate-spin text-primary mb-4" />
-          <h2 className="text-xl font-semibold text-foreground">Preparing Assessment...</h2>
-          <p className="text-muted-foreground mt-2">Our AI is curating a unique scenario-based test for you.</p>
-        </div>
-      </div>
-    );
-  }
+  if (isLoading) return <Loader full label="Preparing your test" />;
 
   return (
-    <AssessmentRunner 
-      questions={assessmentData?.questions}
-      department={assessmentData?.department_name} 
-      onComplete={handleCompleteAssessment}
+    <AssessmentRunner
+      questions={test?.questions}
+      department={test?.skill_name ?? test?.department_name ?? 'Character'}
+      onComplete={submit}
       onCancel={() => navigate('/dashboard')}
     />
   );

@@ -54,6 +54,10 @@ export interface AssessmentResult {
   max_score : number;
   percentage: number;
   result : "pass" | "fail"
+  /** Set when the test was on one trait. */
+  skill_name?: string;
+  /** The score on each trait the test measured. */
+  skills?: { skill_name: string; percentage: number }[];
 }
 
 export interface User {

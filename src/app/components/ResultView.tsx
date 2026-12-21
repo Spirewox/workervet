@@ -3,7 +3,9 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { AssessmentResult } from '../types';
 import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
-import { Inbox, XCircle, ArrowRight } from "./brand/icons";
+import { XCircle, ArrowRight } from "./brand/icons";
+import { TestNextSteps, TraitMarks } from "./candidate/TestOutcome";
+import { passedTraits } from "../lib/traits";
 
 // The brand's test-result pattern: passed gets the navy plate, "Passed.",
 // the score in a ring and one primary action; not passed gets the red mark,
@@ -24,6 +26,9 @@ export const ResultView: React.FC = () => {
   const percentage = result.percentage;
   const isJobLink = !!result.jobId;
   const passed = result?.result == 'pass';
+  // A retake after training tests one trait; its name is the test's name.
+  const testName = result.skill_name ?? result.department_name;
+  const kept = passedTraits(result.skills).length;
 
   const handleBack = () => {
     if (result.jobId && result.result == 'pass') {
@@ -33,6 +38,14 @@ export const ResultView: React.FC = () => {
     }
   };
 
+  // After a pass this is the way on. After a miss, training is.
+  const back = (
+    <Button size="lg" variant={passed ? 'default' : 'ghost'} className="w-full" onClick={handleBack}>
+      {isJobLink && passed ? 'Apply with your certificate' : 'Back to your dashboard'}
+      {passed && <ArrowRight className="w-4 h-4" />}
+    </Button>
+  );
+
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <Card className="max-w-lg w-full overflow-hidden">
@@ -41,31 +54,31 @@ export const ResultView: React.FC = () => {
           {passed ? (
             <div className="bg-plate text-plate-foreground p-8">
               <p className="text-label tracking-label uppercase font-semibold text-(--wv-carbon)">
-                {result.department_name} test
+                {testName} test
               </p>
               <h2 className="font-display font-extrabold text-h2 tracking-display leading-display mt-2">
                 Passed.
               </h2>
               <p className="text-sm text-(--wv-carbon) mt-2">
-                Your character is on record for {result.department_name}.
+                {result.skill_name ? `${result.skill_name} is on your record. It joins the traits on your certificate.` : `Your character is on record for ${result.department_name}.`}
               </p>
             </div>
           ) : (
             <div className="p-8 pb-0">
               <p className="text-label tracking-label uppercase font-semibold text-muted-foreground">
-                {result.department_name} test
+                {testName} test
               </p>
               <h2 className="font-display font-extrabold text-h2 tracking-display leading-display mt-2 text-foreground">
                 Not passed.
               </h2>
               <p className="text-sm text-muted-foreground mt-2 flex items-center gap-1.5">
                 <XCircle className="w-4 h-4 text-destructive shrink-0" />
-                A retake is open once you have trained the traits you missed.
+                {kept > 0 ? `You passed ${kept} trait${kept === 1 ? '' : 's'}. Train the rest, then take a test on each.` : result.skills?.length === 1 ? `Train ${result.skills[0].skill_name.toLowerCase()}, then take this test again.` : 'Train the traits you missed, then take a test on each.'}
               </p>
             </div>
           )}
 
-          <div className="p-8 space-y-6">
+          <div className="p-6 sm:p-8 space-y-6">
             {/* Score: the ring and the plain figures beside it */}
             <div className="flex items-center gap-6">
               <div
@@ -84,36 +97,26 @@ export const ResultView: React.FC = () => {
                   </p>
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  The pass mark is 70%. Tab switches were recorded.
+                  The pass mark is 70%, for the test and for each trait.
                 </p>
               </div>
             </div>
 
-            {/* What happens next */}
-            {passed && (
-              <div className="bg-accent rounded-control p-4 flex items-start gap-3">
-                <Inbox className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                <p className="text-sm text-foreground-secondary">
-                  The hiring manager has your result. Interview invitations come by email.
-                </p>
-              </div>
-            )}
+            <TraitMarks traits={result.skills} />
 
-            <div className="flex flex-col gap-2">
-              <Button size="lg" className="w-full" onClick={handleBack}>
-                {isJobLink && passed ? 'Apply with your certificate' : 'Back to your dashboard'}
-                <ArrowRight className="w-4 h-4" />
-              </Button>
-              {!passed && (
-                <Button variant="outline" size="lg" className="w-full" onClick={() => navigate('/dashboard/training')}>
-                  Train the traits you missed
-                </Button>
+            {/* What happens next */}
+            <div className="flex flex-col gap-2 pt-6">
+              {passed && back}
+              {/* A trait passed on its own joins the certificate for the whole test, so it is not sold alone. */}
+              {!(result.skill_name && passed) && (
+                <TestNextSteps assessmentId={result.assessment_id} testName={testName} traits={result.skills} passed={passed} lead={!passed} />
               )}
+              {!passed && back}
             </div>
 
             {/* Record line */}
             <p className="flex items-center justify-between border-t border-border pt-3 text-label tracking-label uppercase font-semibold text-muted-foreground">
-              <span>{result.department_name}</span>
+              <span>{testName}</span>
               <span>{percentage}% · {passed ? 'Passed' : 'Not passed'}</span>
             </p>
           </div>

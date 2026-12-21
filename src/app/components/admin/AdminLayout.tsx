@@ -42,7 +42,7 @@ export const AdminLayout = () => {
                     className={cn(
                       "px-3 py-2 rounded-md text-sm font-medium flex items-center gap-2",
                       active
-                        ? "bg-muted text-foreground"
+                        ? "bg-plate text-plate-foreground"
                         : "text-muted-foreground hover:text-foreground hover:bg-background"
                     )}
                   >
@@ -84,8 +84,8 @@ export const AdminLayout = () => {
                 onClick={() => navigate(to)}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex-1 py-3 text-sm font-medium flex items-center justify-center gap-2 border-b-2",
-                  active ? "border-commit text-foreground" : "border-transparent text-muted-foreground"
+                  "flex-1 py-3 text-sm font-medium flex items-center justify-center gap-2",
+                  active ? "bg-plate text-plate-foreground" : "text-muted-foreground"
                 )}
               >
                 <Icon className="w-4 h-4" /> {label}

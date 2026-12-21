@@ -3,8 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { axiosGet, axiosPost } from "../lib/api";
 import { TrainingCourse } from "../lib/trainingContent";
 
-// Fetches a training course for a category/skill. The backend resolves the
-// category and returns the full course (description, video modules, resources,
+// Fetches a training course for a character trait. The backend resolves the
+// trait and returns the full course (description, video modules, resources,
 // quiz). Callers fall back to the built-in content library when this is
 // unavailable, so training keeps working without the endpoint.
 const fetchTrainingCourse = async (skill: string) => {
@@ -26,6 +26,8 @@ export const useTrainingCourse = (skill: string) => {
 export interface TrainingAccess {
   // Names (or ids) of the training courses this candidate has unlocked.
   unlocked: string[];
+  // Those whose check they have passed.
+  completed?: string[];
 }
 
 const fetchTrainingAccess = async () => {
@@ -53,23 +55,16 @@ export const usePurchaseTraining = () => {
   });
 };
 
-// ---- Hard-copy certificate request (paid) ----
+// The course check was passed, so the test on this trait is open.
+const completeTraining = async (skill: string) => axiosPost(`training/${encodeURIComponent(skill)}/complete`, {}, true);
 
-export interface HardCopyRequest {
-  full_name: string;
-  address: string;
-  city: string;
-  country: string;
-}
-
-const requestHardCopy = async (vars: { skill: string; details: HardCopyRequest }) => {
-  return axiosPost(
-    `training/${encodeURIComponent(vars.skill)}/certificate/hardcopy`,
-    vars.details,
-    true
-  );
+export const useCompleteTraining = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: completeTraining,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["training-access"] }),
+  });
 };
 
-export const useRequestHardCopy = () => {
-  return useMutation({ mutationFn: requestHardCopy });
-};
+// Opens a test on one trait, taken after its training.
+export const startTraitTest = (skill: string) => axiosPost(`assessment/candidate/traits/${encodeURIComponent(skill)}`, {}, true);

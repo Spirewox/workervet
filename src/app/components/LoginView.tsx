@@ -14,7 +14,8 @@ import {
   CardDescription,
   CardContent,
 } from './ui/card';
-import { ShieldCheck, ChevronLeft, Briefcase, Loader2, UserPlus } from "./brand/icons";
+import { ShieldCheck, ChevronLeft, Briefcase, UserPlus } from "./brand/icons";
+import { LoaderMark } from './brand/Loader';
 import { axiosPost } from '../lib/api';
 import { toast } from 'sonner';
 import { IJob } from '../interface/job.interface';
@@ -171,7 +172,7 @@ export const LoginView: React.FC = () => {
             {error && <p className="text-sm text-destructive font-medium">{error}</p>}
 
             <Button type="submit" className="w-full mt-2 cursor-pointer" size="lg" disabled={loading}>
-              {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {loading && <LoaderMark />}
               {loginStep === 'email' ? 'Find my account' : 'Sign in'}
             </Button>
           </form>

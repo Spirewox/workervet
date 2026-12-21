@@ -1,6 +1,9 @@
-import { FlatIcon, MapPin, Search, Share2, X, departmentIcon } from "../brand/icons";
+import { FlatIcon, MapPin, Search, Share2, X, jobIcon } from "../brand/icons";
 import { DataTable } from "../brand/DataTable";
 import { EmptyState } from "../brand/EmptyState";
+import { Dropdown } from "../brand/Dropdown";
+import { FilterPanel } from "../brand/FilterPanel";
+import { LoadingCards } from "../brand/Loader";
 import { PageHead } from "../brand/PageHead";
 import { ViewToggle, useViewMode } from "../brand/ViewToggle";
 import { ShareJobModal } from "../ShareJobModal";
@@ -103,47 +106,27 @@ export const JobBoardPage = () => {
             Every role here hires on character. The test comes with the job.
         </PageHead>
 
-        {/* Toolbar: search, then one chip per department */}
-        <div className="space-y-3">
-            <div className="relative max-w-md">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
-                <Input
-                    value={searchInput}
-                    onChange={(e) => setSearchInput(e.target.value)}
-                    placeholder="Search by title or keyword"
-                    className="pl-9 h-10"
-                />
-            </div>
-            <div className="wv-toolbar">
-                <button type="button" className="wv-filter" aria-pressed={department === ""} onClick={() => setDepartment("")}>
-                    All departments
-                </button>
-                {departments?.map((dept) => (
-                    <button
-                        key={dept._id}
-                        type="button"
-                        className="wv-filter"
-                        aria-pressed={department === dept._id}
-                        onClick={() => setDepartment(dept._id)}
-                    >
-                        {dept.department_name}
-                    </button>
-                ))}
-                {hasFilters && (
-                    <button type="button" className="wv-filter" onClick={clearFilters}>
-                        <X className="w-3.5 h-3.5" /> Clear
-                    </button>
-                )}
-                <div className="wv-toolbar__end">
-                    <ViewToggle view={view} onChange={setView} />
+        <FilterPanel
+            list="job-board"
+            start={
+                <div className="relative w-full sm:w-80">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+                    <Input value={searchInput} onChange={(e) => setSearchInput(e.target.value)} aria-label="Search jobs"
+                        placeholder="Search by title or keyword" className="pl-9" />
                 </div>
-            </div>
-        </div>
+            }
+            end={<ViewToggle view={view} onChange={setView} />}
+            applied={department ? [departments?.find((d) => d._id === department)?.department_name ?? "Department"] : []}
+            onClear={() => setDepartment("")}
+        >
+            <label className="wv-filters__field max-w-sm"><span>Department</span>
+                <Dropdown value={department} onChange={setDepartment}
+                    options={[{ value: "", label: "All departments" }, ...(departments ?? []).map((d) => ({ value: d._id, label: d.department_name }))]} />
+            </label>
+        </FilterPanel>
 
         {jobsLoading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-60 rounded-card bg-card shadow-resting animate-pulse" />)}
-            </div>
+            <LoadingCards count={6} label="Loading open jobs" />
         ) : !jobs?.data?.length ? (
             <EmptyState
                 figure={hasFilters ? "searching" : "jobs"}
@@ -160,12 +143,13 @@ export const JobBoardPage = () => {
                 columns={[
                     { key: "job", head: "Job", cell: (j) => (
                         <div className="flex items-center gap-3">
-                            <FlatIcon name={departmentIcon((j.department as Department).department_name)} className="w-10 h-10" />
+                            <FlatIcon name={jobIcon(j)} className="w-10 h-10" />
                             <button type="button" onClick={() => navigate(`/jobs/${j._id}`)} className="font-semibold text-foreground text-left hover:text-primary underline-offset-4 hover:underline">
                                 {j.job_title}
                             </button>
                         </div>
                     ) },
+                    { key: "employer", head: "Employer", cell: (j) => j.employer_name || "—" },
                     { key: "department", head: "Department", cell: (j) => (j.department as Department).department_name },
                     { key: "location", head: "Location", cell: (j) => j.location || "—" },
                     { key: "salary", head: "Salary", cell: (j) => <span className="whitespace-nowrap tabular-nums">{j.salary_range || "—"}</span> },
@@ -188,14 +172,14 @@ export const JobBoardPage = () => {
                 return (
                 <article key={job._id} className="rounded-card bg-card p-6 shadow-resting hover:shadow-raised transition-shadow flex flex-col">
                     <div className="flex items-start gap-3">
-                        <FlatIcon name={departmentIcon(dept)} className="w-10 h-10" />
+                        <FlatIcon name={jobIcon(job)} className="w-10 h-10" />
                         <div className="min-w-0">
                             <h3 className="font-semibold text-foreground leading-tight">
                                 <button type="button" onClick={() => navigate(`/jobs/${job._id}`)} className="text-left hover:text-primary underline-offset-4 hover:underline">
                                     {job.job_title}
                                 </button>
                             </h3>
-                            <p className="text-sm text-muted-foreground mt-1">{dept}</p>
+                            <p className="text-sm text-muted-foreground mt-1">{[job.employer_name, dept].filter(Boolean).join(", ")}</p>
                         </div>
                     </div>
 

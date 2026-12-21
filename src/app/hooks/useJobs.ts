@@ -13,7 +13,7 @@ export interface JobRes{
   }
 }
 
-const fetchJobs = async (params ?: {page ?: number, limit ?: number, search ?: string, department ?: string, job ?: string}) => {
+export const fetchJobs = async (params ?: {page ?: number, limit ?: number, search ?: string, department ?: string, job ?: string}) => {
   const queryParams = new URLSearchParams();
   if (params.page) queryParams.append('page', String(params.page));
   if (params.limit) queryParams.append('limit', String(params.limit));

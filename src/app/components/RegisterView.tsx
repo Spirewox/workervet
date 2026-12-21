@@ -7,13 +7,7 @@ import { LogoMark } from './Logo';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from './ui/select';
+import { Dropdown } from './brand/Dropdown';
 import {
   Card,
   CardHeader,
@@ -21,8 +15,9 @@ import {
   CardDescription,
   CardContent,
 } from './ui/card';
-import { ShieldCheck, ChevronLeft, Briefcase, Loader2, LogIn } from "./brand/icons";
+import { ShieldCheck, ChevronLeft, Briefcase, LogIn } from "./brand/icons";
 import { useDepartments } from '../hooks/useSettings';
+import { LoaderMark } from './brand/Loader';
 import { axiosPost } from '../lib/api';
 import { toast } from 'sonner';
 import { IJob } from '../interface/job.interface';
@@ -155,7 +150,7 @@ export const RegisterView: React.FC = () => {
                 <Label htmlFor="name">Full Name</Label>
                 <Input
                   id="name"
-                  placeholder="John Doe"
+                  placeholder="Your full name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   required
@@ -166,7 +161,7 @@ export const RegisterView: React.FC = () => {
                 <Input
                   id="phone"
                   type="tel"
-                  placeholder="(555) 000-0000"
+                  placeholder="0800 000 0000"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   required
@@ -211,23 +206,9 @@ export const RegisterView: React.FC = () => {
 
             {!jobContext && (
               <div className="space-y-2">
-                <Label htmlFor="department">Target Department</Label>
-                <Select
-                  value={department}
-                  onValueChange={(val) => setDepartment(val)}
-                  required
-                >
-                  <SelectTrigger id="department">
-                    <SelectValue placeholder="Select Department..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {departments?.map((d) => (
-                      <SelectItem key={d?._id} value={d?._id}>
-                        {d?.department_name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Label htmlFor="department">Department</Label>
+                <Dropdown id="department" value={department} onChange={setDepartment} required placeholder="Choose a department"
+                  options={(departments ?? []).map((d) => ({ value: d._id, label: d.department_name }))} />
               </div>
             )}
 
@@ -245,7 +226,7 @@ export const RegisterView: React.FC = () => {
             {error && <p className="text-sm text-destructive font-medium">{error}</p>}
 
             <Button type="submit" className="w-full mt-6" size="lg" disabled={loading}>
-              {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {loading && <LoaderMark />}
               {jobContext ? 'Create Account & Start' : 'Register & Enter'}
             </Button>
           </form>

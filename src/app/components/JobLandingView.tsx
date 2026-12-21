@@ -6,7 +6,9 @@ import { useAuth } from '../context/AuthContext';
 import { ShareJobModal } from './ShareJobModal';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
-import { ShieldCheck, ArrowRight, MapPin, DollarSign, Clock, Share2, Loader2, FlatIcon, departmentIcon } from "./brand/icons";
+import { Check, ShieldCheck, ArrowRight, MapPin, DollarSign, Clock, Share2, FlatIcon, jobIcon } from "./brand/icons";
+import { Loader } from './brand/Loader';
+import { requirementPoints } from '../lib/requirements';
 import { useJobs } from '../hooks/useJobs';
 import { Department } from '../interface/settings.interface';
 import { IJob } from '../interface/job.interface';
@@ -27,9 +29,7 @@ export const JobLandingView: React.FC = () => {
   const job  = useMemo(()=> jobs?.data?.[0] as IJob,[jobs])
   if (JobLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-      </div>
+      <Loader full label="Opening the job" />
     );
   }
 
@@ -106,8 +106,9 @@ export const JobLandingView: React.FC = () => {
         {/* Header Section */}
         <div className="mb-10">
            <div className="flex items-center gap-3 mb-6">
-              <FlatIcon name={departmentIcon((job.department as Department)?.department_name)} className="w-12 h-12" />
+              <FlatIcon name={jobIcon(job)} className="w-12 h-12" />
               <Badge variant="secondary" className="bg-muted text-foreground-secondary border-none px-3 py-1">{(job.department as Department)?.department_name}</Badge>
+              {job.employer_name && <p className="font-semibold text-foreground">{job.employer_name}</p>}
            </div>
            
            <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-foreground mb-6">{job.job_title}</h1>
@@ -128,12 +129,14 @@ export const JobLandingView: React.FC = () => {
                 <p className="text-foreground-secondary leading-relaxed whitespace-pre-line text-lg">{job.job_description}</p>
               </section>
 
-              {job?.requirements && (
+              {requirementPoints(job.requirements).length > 0 && (
                 <section>
                   <h3 className="text-lg font-semibold text-foreground mb-4">Requirements</h3>
-                  <div className="text-foreground-secondary leading-relaxed whitespace-pre-line bg-background rounded-xl p-6 border border-border">
-                    {job.requirements}
-                  </div>
+                  <ul className="rounded-card bg-background p-6 space-y-3">
+                    {requirementPoints(job.requirements).map((point) => (
+                      <li key={point} className="flex items-start gap-3 text-foreground-secondary leading-relaxed"><Check className="w-5 h-5 text-primary mt-0.5" />{point}</li>
+                    ))}
+                  </ul>
                 </section>
               )}
            </div>

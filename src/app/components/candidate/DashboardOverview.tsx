@@ -1,7 +1,8 @@
-import { ArrowRight, CheckCircle, ChevronDown, Clock, FlatIcon, GraduationCap, XCircle, departmentIcon } from "../brand/icons";
+import { ArrowRight, CheckCircle, ChevronDown, Clock, FlatIcon, XCircle, departmentIcon } from "../brand/icons";
 import { DataTable } from "../brand/DataTable";
 import { DateRangeFilter } from "../brand/DateRangeFilter";
 import { EmptyState } from "../brand/EmptyState";
+import { LoadingCards } from "../brand/Loader";
 import { PageHead } from "../brand/PageHead";
 import { ViewToggle, useViewMode } from "../brand/ViewToggle";
 import { inRange, useDateRange } from "../../lib/dateRange";
@@ -12,50 +13,16 @@ import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { Progress } from "../ui/progress";
 import { useCandidateAssessmentList, useCandidateAssessmentMetrics, type CandidateAssessmentListRes } from "../../hooks/useDashboard";
-import { useCandidateSkills } from "../../hooks/useCandidates";
-import { CertificateAction } from "./CertificateAction";
+import { TestNextSteps, TraitMarks } from "./TestOutcome";
+import { passedTraits } from "../../lib/traits";
 import { useAuth } from "../../context/AuthContext";
 import { axiosPost } from "../../lib/api";
-
-const PASS_THRESHOLD = 70;
-
 
 const formatDate = (value?: Date | string | null) => {
   if (!value) return "";
   const date = new Date(value);
   if (isNaN(date.getTime())) return "";
   return date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
-};
-
-const ScoreBreakdown = ({ skills }: { skills?: { skill_name: string; percentage: number }[] }) => {
-  const [open, setOpen] = useState(false);
-  if (!skills?.length) return null;
-
-  return (
-    <div className="mt-3">
-      <button
-        onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
-      >
-        <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? "rotate-180" : ""}`} />
-        {open ? "Hide score breakdown" : "View score breakdown"}
-      </button>
-
-      {open && (
-        <div className="mt-3 space-y-2.5 animate-in fade-in slide-in-from-top-1 duration-200">
-          {skills.map((skill) => (
-            <div key={skill.skill_name} className="space-y-1">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-foreground-secondary">{skill.skill_name}</span>
-                <span className="font-semibold text-foreground tabular-nums">{skill.percentage}%</span>
-              </div>
-              <Progress value={skill.percentage} className="h-1" />
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
 };
 
 // Brand tile: a label, one number, one line of words. `plate` is the dark
@@ -78,7 +45,7 @@ const notPassed = (t: Test) => !passed(t) && (t.result === "fail" || t.status ==
 
 const Standing = ({ test }: { test: Test }) =>
   passed(test) ? (
-    <Badge variant="success" className="gap-1"><CheckCircle className="w-3 h-3" /> Certified</Badge>
+    <Badge variant="success" className="gap-1"><CheckCircle className="w-3 h-3" /> Passed</Badge>
   ) : notPassed(test) ? (
     <Badge variant="destructive" className="gap-1"><XCircle className="w-3 h-3" /> Not passed</Badge>
   ) : test.status === "in_progress" ? (
@@ -88,27 +55,15 @@ const Standing = ({ test }: { test: Test }) =>
   );
 
 const TestActions = ({ test, primary, onTake }: { test: Test; primary?: boolean; onTake: (dept: string) => void }) => {
-  const navigate = useNavigate();
-  if (passed(test)) {
+  if (passed(test) || notPassed(test)) {
     return (
-      <CertificateAction
+      <TestNextSteps
         assessmentId={test.assessment_id}
-        courseTitle={test.department.name}
-        scoreLabel={`${test.percentage ?? 0}%`}
-        className="w-full"
+        testName={test.department.name}
+        traits={test.skills}
+        passed={passed(test)}
+        onRetake={() => onTake(test.department._id)}
       />
-    );
-  }
-  if (notPassed(test)) {
-    return (
-      <div className="w-full flex flex-col gap-2">
-        <Button variant="outline" className="w-full" onClick={() => onTake(test.department._id)}>
-          Retake the test <ArrowRight className="w-4 h-4" />
-        </Button>
-        <Button variant="outline" className="w-full" onClick={() => navigate("/dashboard/training")}>
-          <GraduationCap className="w-4 h-4" /> Open training
-        </Button>
-      </div>
     );
   }
   return (
@@ -118,8 +73,8 @@ const TestActions = ({ test, primary, onTake }: { test: Test; primary?: boolean;
   );
 };
 
-const TestCard = ({ assessment, isTarget, weakCategories, onTake }: {
-  assessment: Test; isTarget: boolean; weakCategories: string[]; onTake: (dept: string) => void;
+const TestCard = ({ assessment, isTarget, onTake }: {
+  assessment: Test; isTarget: boolean; onTake: (dept: string) => void;
 }) => {
   const isPassed = passed(assessment);
   const isFailed = notPassed(assessment);
@@ -154,26 +109,7 @@ const TestCard = ({ assessment, isTarget, weakCategories, onTake }: {
             {assessment.submitted_at && (
               <p className="text-xs text-muted-foreground">Submitted {formatDate(assessment.submitted_at)} · pass mark 70%</p>
             )}
-            <ScoreBreakdown skills={assessment.skills} />
-          </div>
-        )}
-
-        {isFailed && (
-          <div className="mt-4 border-t border-border pt-3">
-            <p className="text-label tracking-label font-semibold uppercase text-muted-foreground">
-              The way back
-            </p>
-            {weakCategories.length > 0 ? (
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {weakCategories.slice(0, 3).map((cat) => (
-                  <Badge key={cat} variant="outline">{cat}</Badge>
-                ))}
-              </div>
-            ) : (
-              <p className="mt-1 text-xs text-muted-foreground">
-                Train the traits you missed, then retake the test.
-              </p>
-            )}
+            <TraitMarks traits={assessment.skills} />
           </div>
         )}
       </CardContent>
@@ -188,17 +124,10 @@ export const DashboardOverviewPage = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { data: metric } = useCandidateAssessmentMetrics(!!user?._id);
-  const { data: assessments } = useCandidateAssessmentList(!!user?._id);
-  const { data: skills } = useCandidateSkills(user?._id ?? "");
+  const { data: assessments, isLoading } = useCandidateAssessmentList(!!user?._id);
   const [view, setView] = useViewMode("tests");
   const [range, setRange] = useDateRange("all");
   const [openRow, setOpenRow] = useState<string | null>(null);
-
-  // Categories the candidate scored below the benchmark, surfaced as
-  // training suggestions on tests not passed.
-  const weakCategories = (skills?.skills ?? [])
-    .filter((s) => s.percentage != null && (s.percentage as number) < PASS_THRESHOLD)
-    .map((s) => s.skill_name);
 
   const handleSelectDepartment = async (dept: string) => {
     await axiosPost(`assessment/candidate/departments/${dept}`, {}, true);
@@ -224,7 +153,7 @@ export const DashboardOverviewPage = () => {
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6">
         <StatTile label="Tests passed" value={metric?.assessments_passed ?? 0} sub="On record" plate />
-        <StatTile label="Certificates earned" value={metric?.departments_verified ?? 0} sub="Departments verified" />
+        <StatTile label="Traits passed" value={new Set((assessments ?? []).flatMap((t) => passedTraits(t.skills).map((k) => k.skill_name))).size} sub="Ready for a certificate" />
         <StatTile label="Tests to take" value={metric?.active_assessments ?? 0} sub="Waiting in your queue" />
       </div>
 
@@ -236,7 +165,9 @@ export const DashboardOverviewPage = () => {
 
         {!!assessments?.length && <DateRangeFilter range={range} onChange={setRange} />}
 
-        {assessments?.length === 0 ? (
+        {isLoading ? (
+          <LoadingCards count={3} label="Loading your tests" />
+        ) : assessments?.length === 0 ? (
           <EmptyState figure="test" title="No tests yet."
             action={<Button variant="outline" onClick={() => navigate("/dashboard/jobs")}>View open jobs</Button>}>
             Pick a job and the test comes with it. Your results are kept here.
@@ -271,17 +202,7 @@ export const DashboardOverviewPage = () => {
             ]}
             expanded={(t) => openRow === t.assessment_id && (
               <div className="grid gap-6 md:grid-cols-[1fr_260px] animate-in fade-in slide-in-from-top-2 duration-200">
-                {t.skills?.length ? (
-                  <dl className="wv-bars">
-                    {t.skills.map((k) => (
-                      <div key={k.skill_name} className="contents">
-                        <dt>{k.skill_name}</dt>
-                        <dd className="wv-bars__track"><span className="wv-bars__fill" style={{ width: `${k.percentage}%` }} /></dd>
-                        <dd className="wv-bars__value">{k.percentage}%</dd>
-                      </div>
-                    ))}
-                  </dl>
-                ) : <p className="text-muted-foreground">No score breakdown for this test yet.</p>}
+                {t.skills?.length ? <TraitMarks traits={t.skills} /> : <p className="text-muted-foreground">No score breakdown for this test yet.</p>}
                 <TestActions test={t} primary={isTarget(t)} onTake={handleSelectDepartment} />
               </div>
             )}
@@ -290,7 +211,7 @@ export const DashboardOverviewPage = () => {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
             {shown.map((t) => (
-              <TestCard key={t.assessment_id} assessment={t} isTarget={isTarget(t)} weakCategories={weakCategories} onTake={handleSelectDepartment} />
+              <TestCard key={t.assessment_id} assessment={t} isTarget={isTarget(t)} onTake={handleSelectDepartment} />
             ))}
           </div>
         )}

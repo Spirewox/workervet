@@ -8,6 +8,11 @@ export interface IJob {
 
   department: string | Department;
 
+  /** Who is hiring, as candidates see it. */
+  employer_name?: string;
+  /** The illustrated icon chosen for the job. Left out, its title suggests one. */
+  icon?: string;
+
   requirements?: string[];
   location?: string;
   salary_range?: string;

@@ -1,20 +1,17 @@
 // wv-ok-file words: "unlocked" is the API contract's field name, not interface copy
-// Built-in training content keyed by skill/category. Each category resolves to
+import type { RichNode } from "../components/brand/RichContent";
+
+// Built-in training content keyed by character trait. Each trait resolves to
 // a full video-based course: a description, video modules, downloadable
 // resources, and a short quick-assessment quiz. Content is matched by fuzzy
 // skill name with a generic fallback, so training works without a backend; the
 // resolver can later be swapped for a CMS/API-backed source.
 
-// Price of a single training course (one-time). Currency matches the
-// rest of the app (job salary ranges are shown in GBP).
+// Prices are in Naira. Certificates are digital, so there is nothing to post.
 export const TRAINING_PRICE = 500;
-export const TRAINING_CURRENCY = "£";
-// Fee to issue the certificate after passing an assessment.
+// One certificate for all the traits passed in a test.
 export const CERTIFICATE_PRICE = 50;
-// Fee to ship a printed, framed hard-copy certificate.
-export const CERTIFICATE_HARDCOPY_FEE = 20;
-export const formatPrice = (amount = TRAINING_PRICE) =>
-  `${TRAINING_CURRENCY}${amount.toLocaleString()}`;
+export const formatPrice = (amount = TRAINING_PRICE) => `₦${amount.toLocaleString("en-NG")}`;
 
 export type ResourceType = "article" | "pdf" | "video" | "link";
 
@@ -29,7 +26,10 @@ export interface TrainingVideoModule {
   title: string;
   description: string;
   durationLabel: string;
-  videoUrl: string;
+  /** A video file, YouTube or Vimeo address. A module can be reading only. */
+  videoUrl?: string;
+  /** The written lesson, as the course editor saves it. */
+  content?: RichNode;
 }
 
 export interface QuizQuestion {
@@ -46,7 +46,16 @@ export interface TrainingCourse {
   resources: TrainingResource[];
   quiz: QuizQuestion[];
   passMark: number; // fraction 0-1 of quiz questions needed to pass
+  price?: number;
 }
+
+// The lesson's building blocks, for the lessons written here.
+const t = (text: string): RichNode => ({ type: "text", text });
+const para = (text: string): RichNode => ({ type: "paragraph", content: [t(text)] });
+const head = (text: string): RichNode => ({ type: "heading", attrs: { level: 2 }, content: [t(text)] });
+const list = (...items: string[]): RichNode => ({ type: "bulletList", content: items.map((i) => ({ type: "listItem", content: [para(i)] })) });
+const callout = (kind: "note" | "scenario" | "warning", text: string): RichNode => ({ type: "callout", attrs: { kind }, content: [para(text)] });
+const lesson = (...content: RichNode[]): RichNode => ({ type: "doc", content });
 
 // Stable public sample videos used as placeholders for course content.
 // Replace with real training videos (or a CMS/signed-URL source) in production.
@@ -76,6 +85,14 @@ const COURSES: Record<string, TrainingCourse> = {
           "Spot the moments where a decision affects others, and learn the simple test of whether you'd be comfortable explaining your choice openly.",
         durationLabel: "6 min",
         videoUrl: pickVideo(0),
+        content: lesson(
+          head("Who is affected?"),
+          para("A dilemma at work rarely announces itself. It looks like a favour, a shortcut or a small exception. Before you decide, name the people the choice touches: the customer, the colleague who takes over from you, the employer."),
+          callout("scenario", "A visitor asks for the phone number of a patient. They say they are family and that it is urgent."),
+          head("The test you can use in a minute"),
+          list("Would I explain this choice openly to my manager?", "Would I want the same done with my own details or money?", "Is there a rule for this, and have I read it?"),
+          callout("note", "If one answer is no, stop and ask before you act."),
+        ),
       },
       {
         id: "ethics-2",
@@ -140,12 +157,19 @@ const COURSES: Record<string, TrainingCourse> = {
           "Let people finish, reflect back what you heard, and replace assumptions with confirmed facts to prevent avoidable conflict.",
         durationLabel: "5 min",
         videoUrl: pickVideo(2),
+        content: lesson(
+          head("Say back what you heard"),
+          para("Most disputes at work start with two people who each believe they agreed. Repeating a request in your own words takes ten seconds and settles it."),
+          callout("scenario", "Your supervisor says the stock count is needed soon. You say: you need it before the evening shift, is that right?"),
+          head("Before you answer"),
+          list("Let the other person finish.", "Say back the task, the time and who it is for.", "Ask about the part you are least sure of."),
+        ),
       },
       {
         id: "comm-2",
         title: "Clear, concise, and early",
         description:
-          "Lead with the main point, cut jargon, and share status and bad news early — people forgive delays far more than silence.",
+          "Lead with the main point, cut jargon, and share status and bad news early, people forgive delays far more than silence.",
         durationLabel: "7 min",
         videoUrl: pickVideo(3),
       },
@@ -194,7 +218,7 @@ const COURSES: Record<string, TrainingCourse> = {
   professionalism: {
     title: "Professionalism at work",
     description:
-      "Build the everyday discipline of being reliable, respectful, and composed — prepared, on time, and constructive under stress.",
+      "Build the everyday discipline of being reliable, respectful, and composed, prepared, on time, and constructive under stress.",
     modules: [
       {
         id: "prof-1",
@@ -208,7 +232,7 @@ const COURSES: Record<string, TrainingCourse> = {
         id: "prof-2",
         title: "Composure under pressure",
         description:
-          "Respond to frustration and conflict calmly and respectfully — handling a hard moment well builds your reputation fast.",
+          "Respond to frustration and conflict calmly and respectfully, handling a hard moment well builds your reputation fast.",
         durationLabel: "6 min",
         videoUrl: pickVideo(5),
       },
@@ -223,7 +247,7 @@ const COURSES: Record<string, TrainingCourse> = {
         question: "The most fundamental signal of professionalism is:",
         options: [
           "Working the longest hours",
-          "Being reliable — prepared, on time, meeting deadlines",
+          "Being reliable, prepared, on time, meeting deadlines",
           "Never asking for help",
           "Always agreeing with your manager",
         ],
@@ -307,7 +331,7 @@ const COURSES: Record<string, TrainingCourse> = {
         id: "int-q3",
         question: "You're offered a small dishonest gain with no chance of being caught. You should:",
         options: [
-          "Take it — no one will know",
+          "Take it, no one will know",
           "Decline and find a clean alternative",
           "Take it but feel bad",
           "Ask a colleague to do it instead",
@@ -320,15 +344,22 @@ const COURSES: Record<string, TrainingCourse> = {
   trust: {
     title: "Building Trust",
     description:
-      "Earn trust through consistency, honesty, and follow-through — making your words and actions reliably match.",
+      "Earn trust through consistency, honesty, and follow-through, making your words and actions reliably match.",
     modules: [
       {
         id: "trust-1",
         title: "Do what you say",
         description:
-          "Commit only to what you can deliver, then deliver it — and communicate early when something is at risk of slipping.",
+          "Commit only to what you can deliver, then deliver it, and communicate early when something is at risk of slipping.",
         durationLabel: "5 min",
         videoUrl: pickVideo(2),
+        content: lesson(
+          head("Promise less, and keep it"),
+          para("People trust a record, not a promise. Each time you do what you said, by the time you said, the record grows. One missed promise that nobody was warned about undoes several kept ones."),
+          callout("scenario", "You agreed to open the shop at seven. At six you learn that you will be late. Call at six, not at seven."),
+          head("Three habits"),
+          list("Write down what you agreed to, with its time.", "Say early when something will slip.", "Close the loop: tell people when it is done."),
+        ),
       },
       {
         id: "trust-2",

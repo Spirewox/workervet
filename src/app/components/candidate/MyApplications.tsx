@@ -1,6 +1,8 @@
-import { MapPin, ArrowRight, CheckCircle, XCircle, Clock, ChevronDown, RotateCcw, GraduationCap, FlatIcon, departmentIcon } from "../brand/icons";
+import { MapPin, ArrowRight, CheckCircle, XCircle, Clock, ChevronDown, FlatIcon, jobIcon } from "../brand/icons";
 import { DataTable } from "../brand/DataTable";
 import { EmptyState } from "../brand/EmptyState";
+import { FilterChips, FilterPanel } from "../brand/FilterPanel";
+import { LoadingCards } from "../brand/Loader";
 import { PageHead } from "../brand/PageHead";
 import { ViewToggle, useViewMode } from "../brand/ViewToggle";
 import { useMemo, useState } from "react";
@@ -20,7 +22,7 @@ import {
 } from "../../hooks/useApplications";
 import { useCandidateAssessmentList } from "../../hooks/useDashboard";
 import { useCandidateSkills } from "../../hooks/useCandidates";
-import { CertificateAction } from "./CertificateAction";
+import { TestNextSteps, TraitMarks } from "./TestOutcome";
 import {
   Pagination,
   PaginationContent,
@@ -64,7 +66,6 @@ const ResultBreakdown = ({
   departmentId?: string;
 }) => {
   const navigate = useNavigate();
-  const [showBreakdown, setShowBreakdown] = useState(false);
 
   if (!result || (!result.submitted_at && result.status !== "in_progress")) {
     return (
@@ -126,93 +127,47 @@ const ResultBreakdown = ({
             : "Pass mark 70%"}
       </p>
 
-      {!inProgress && !!result.skills?.length && (
-        <div>
-          <button
-            onClick={() => setShowBreakdown((v) => !v)}
-            className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
-          >
-            <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showBreakdown ? "rotate-180" : ""}`} />
-            {showBreakdown ? "Hide score breakdown" : "View score breakdown"}
-          </button>
-          {showBreakdown && (
-            <div className="mt-3 space-y-2.5 animate-in fade-in slide-in-from-top-1 duration-200">
-              {result.skills.map((skill) => (
-                <div key={skill.skill_name} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-foreground-secondary">{skill.skill_name}</span>
-                    <span className="font-semibold text-foreground tabular-nums">{skill.percentage}%</span>
-                  </div>
-                  <Progress value={skill.percentage} className="h-1" />
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+      {!inProgress && <TraitMarks traits={result.skills} />}
     </div>
   );
 };
 
 // The card's actions, pinned to its foot so every card in the row lines up.
-const CardActions = ({
-  result,
-  departmentId,
-  courseTitle,
-  jobId,
-}: {
+const CardActions = ({ result, departmentId, testName, jobId }: {
   result?: IApplicationResult;
   departmentId?: string;
-  courseTitle?: string;
+  testName?: string;
   jobId?: string;
 }) => {
   const navigate = useNavigate();
   const [retaking, setRetaking] = useState(false);
 
-  const handleRetake = async () => {
+  const retake = async () => {
     if (!departmentId) return;
     try {
       setRetaking(true);
       await axiosPost(`assessment/candidate/departments/${departmentId}`, {}, true);
       navigate(`/assessment/${encodeURIComponent(departmentId)}`);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Couldn't start the test");
+      toast.error(error instanceof Error ? error.message : "The test did not open. Try again.");
     } finally {
       setRetaking(false);
     }
   };
 
-  const submitted = !!result?.submitted_at;
-  const passed = result?.result === "pass";
-  const failed = submitted && !passed;
-
   return (
     <div className="mt-auto border-t border-border pt-4 flex flex-col gap-2">
-      {submitted && passed && result?.assessment_id && (
-        <CertificateAction
+      {result?.submitted_at && (
+        <TestNextSteps
           assessmentId={result.assessment_id}
-          courseTitle={courseTitle || "Test"}
-          scoreLabel={`${result.percentage ?? 0}%`}
-          className="w-full"
+          testName={testName || "Character"}
+          traits={result.skills}
+          passed={result.result === "pass"}
+          onRetake={departmentId ? () => void retake() : undefined}
+          retaking={retaking}
         />
       )}
-      {failed && (
-        <>
-          <Button variant="outline" className="w-full" onClick={handleRetake} disabled={retaking || !departmentId}>
-            <RotateCcw className="w-3.5 h-3.5" />
-            {retaking ? "Starting the test..." : "Retake the test"}
-          </Button>
-          <Button variant="outline" className="w-full" onClick={() => navigate("/dashboard/training")}>
-            <GraduationCap className="w-3.5 h-3.5" /> Open training
-          </Button>
-        </>
-      )}
-      <Button
-        variant="ghost"
-        className="w-full text-foreground-secondary"
-        disabled={!jobId}
-        onClick={() => jobId && navigate(`/jobs/${jobId}`)}
-      >
+      <Button variant="ghost" className="w-full text-foreground-secondary" disabled={!jobId} onClick={() => jobId && navigate(`/jobs/${jobId}`)}>
         View job <ArrowRight className="w-4 h-4" />
       </Button>
     </div>
@@ -315,29 +270,25 @@ export const MyApplicationsPage = () => {
       <SkillProfilePanel />
 
       {!isLoading && !isError && applications.length > 0 && (
-        <div className="wv-toolbar">
-          <button type="button" className="wv-filter" aria-pressed={statusFilter === "all"} onClick={() => setStatusFilter("all")}>
-            All
-          </button>
-          {(Object.keys(STATUS_META) as ApplicationStatus[])
-            .filter((k) => applications.some((a) => a.status === k))
-            .map((k) => (
-              <button key={k} type="button" className="wv-filter" aria-pressed={statusFilter === k} onClick={() => setStatusFilter(k)}>
-                {STATUS_META[k].label}
-              </button>
-            ))}
-          <div className="wv-toolbar__end">
-            <ViewToggle view={view} onChange={setView} />
-          </div>
-        </div>
+        <FilterPanel
+          list="applications"
+          start={<p className="text-foreground-secondary"><span className="font-semibold text-foreground">{shown.length}</span> application{shown.length === 1 ? "" : "s"}</p>}
+          end={<ViewToggle view={view} onChange={setView} />}
+          applied={statusFilter === "all" ? [] : [STATUS_META[statusFilter].label]}
+          onClear={() => setStatusFilter("all")}
+        >
+          <FilterChips label="Standing" value={statusFilter} onChange={(v) => setStatusFilter(v as typeof statusFilter)}
+            options={[
+              { value: "all", label: "All" },
+              ...(Object.keys(STATUS_META) as ApplicationStatus[])
+                .filter((k) => applications.some((a) => a.status === k))
+                .map((k) => ({ value: k, label: STATUS_META[k].label })),
+            ]} />
+        </FilterPanel>
       )}
 
       {isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-72 rounded-xl border border-border bg-white animate-pulse" />
-          ))}
-        </div>
+        <LoadingCards count={6} label="Loading your applications" />
       ) : isError ? (
         <EmptyState figure="searching" title="Your applications did not load."
           action={<Button variant="outline" onClick={() => refetch()}>Try again</Button>}>
@@ -363,10 +314,10 @@ export const MyApplicationsPage = () => {
                   const dept = (a.job?.department as Department | undefined)?.department_name;
                   return (
                     <div className="flex items-center gap-3">
-                      <FlatIcon name={departmentIcon(dept)} className="w-10 h-10" />
+                      <FlatIcon name={jobIcon(a.job ?? {})} className="w-10 h-10" />
                       <div>
                         <p className="font-semibold text-foreground">{a.job?.job_title || "Job"}</p>
-                        <p className="text-sm text-muted-foreground">{[dept, a.job?.location].filter(Boolean).join(", ")}</p>
+                        <p className="text-sm text-muted-foreground">{[a.job?.employer_name, dept, a.job?.location].filter(Boolean).join(", ")}</p>
                       </div>
                     </div>
                   );
@@ -401,7 +352,7 @@ export const MyApplicationsPage = () => {
                   <CardActions
                     result={resolveResult(a)}
                     departmentId={departmentId(a.job?.department)}
-                    courseTitle={(a.job?.department as Department | undefined)?.department_name}
+                    testName={(a.job?.department as Department | undefined)?.department_name}
                     jobId={a.job?._id}
                   />
                 </div>
@@ -424,16 +375,14 @@ export const MyApplicationsPage = () => {
                 >
                   {/* Job */}
                   <div className="flex items-start gap-3">
-                    <FlatIcon name={departmentIcon(department?.department_name)} className="w-10 h-10" />
+                    <FlatIcon name={jobIcon(job ?? {})} className="w-10 h-10" />
                     <div className="min-w-0 flex-1">
                       <h3 className="font-semibold text-foreground leading-snug line-clamp-2">
                         {job?.job_title || "Job"}
                       </h3>
-                      {department?.department_name && (
-                        <p className="text-xs text-muted-foreground mt-0.5 truncate">
-                          {department.department_name}
-                        </p>
-                      )}
+                      <p className="text-sm text-muted-foreground mt-0.5 truncate">
+                        {[job?.employer_name, department?.department_name].filter(Boolean).join(", ")}
+                      </p>
                     </div>
                   </div>
 
@@ -453,7 +402,7 @@ export const MyApplicationsPage = () => {
                   <CardActions
                     result={result}
                     departmentId={deptId}
-                    courseTitle={department?.department_name}
+                    testName={department?.department_name}
                     jobId={job?._id}
                   />
                 </div>

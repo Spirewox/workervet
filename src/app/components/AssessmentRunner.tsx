@@ -1,197 +1,302 @@
-import React, { useState, useEffect } from 'react';
-import { Question, Department } from '../types';
-import { Button } from './ui/button';
-import { Card, CardContent } from './ui/card';
-import { Badge } from './ui/badge';
-import { cn } from './ui/utils';
-import { ArrowRight, Clock, AlertTriangle } from "./brand/icons";
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Question } from '../types';
 import { useSkills } from '../hooks/useSettings';
+import { Button } from './ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
+import { ArrowRight, Check, Clock, FlatIcon, X, traitIcon } from './brand/icons';
+import { EmptyState } from './brand/EmptyState';
+import { Loader } from './brand/Loader';
+import symbol from '../../wv/graphics/symbol-blue.svg';
+
+export interface TestAnswer { question: string; selected_option: string }
 
 interface AssessmentRunnerProps {
-  questions: Question[];
-  department : string;
-  onComplete: (answers: { questionId: string; selectedOptionIndex: number; isCorrect: boolean }[]) => void;
+  questions?: TestQuestion[];
+  /** What the test is on: a department, or a trait on a retake. */
+  department: string;
+  onComplete: (answers: TestAnswer[]) => Promise<void> | void;
   onCancel: () => void;
 }
 
-const DEFAULT_TIME_PER_QUESTION = 20;
+// The API names some of these fields differently from the app's own type.
+export type TestQuestion = Partial<Question> & {
+  question_id: string;
+  question_text?: string;
+  skill?: string;
+  options: { _id: string; content: string }[];
+};
 
-export const AssessmentRunner: React.FC<AssessmentRunnerProps> = ({ questions,department, onComplete, onCancel }) => {
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [answers, setAnswers] = useState<{question : string, selected_option : string}[]>([]);
-  const {data : skillData} = useSkills()
-  const currentQuestion = questions?.[currentIndex];
-  // Use specific time limit or default
-  const timeLimit = currentQuestion?.timeLimit || DEFAULT_TIME_PER_QUESTION;
-  const [timeLeft, setTimeLeft] = useState(timeLimit);
+const DEFAULT_SECONDS = 20;
+/** When the card starts to say that time is short, and when it counts down. */
+const SHORT = 10;
+const LAST = 5;
+/** How long "Time is up" stays before the next question. */
+const TIME_UP_MS = 1100;
 
-  const totalQuestions = questions?.length;
-  const progress = ((currentIndex + 1) / totalQuestions) * 100;
+const secondsFor = (q?: TestQuestion) => q?.timeLimit || DEFAULT_SECONDS;
+const KEYS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
-  const handleOptionSelect = ({
-    question,
-    selected_option,
-  }: {
-    question: string;
-    selected_option: string;
-  }) => {
-    setAnswers(prev => {
-      const existingIndex = prev.findIndex(
-        ans => ans.question === question
-      );
+/** One question on its card. The leaving card is the same drawing, held still. */
+const QuestionCard = ({ question, trait, picked, onPick, seconds, left, timeUp, leaving }: {
+  question: TestQuestion;
+  trait?: string;
+  picked?: string;
+  onPick?: (id: string) => void;
+  seconds: number;
+  left: number;
+  timeUp?: boolean;
+  leaving?: boolean;
+}) => {
+  const short = !leaving && left <= SHORT;
+  const last = !leaving && left <= LAST;
+  const text = question.question_text ?? question.questionText;
+  return (
+    <section
+      className="wv-qcard"
+      data-short={short || undefined}
+      data-last={last || undefined}
+      data-timeup={timeUp || undefined}
+      data-leaving={leaving || undefined}
+      aria-hidden={leaving || undefined}
+    >
+      {/* The time left, as an edge that draws in */}
+      <span className="wv-qcard__edge" aria-hidden="true">
+        <span style={{ animationDuration: `${seconds}s`, animationPlayState: leaving || timeUp ? 'paused' : 'running' }} />
+      </span>
 
-      if (existingIndex !== -1) {
-        // Update existing answer
-        const updated = [...prev];
-        updated[existingIndex] = {
-          ...updated[existingIndex],
-          selected_option,
-        };
-        return updated;
-      }
+      <div className="wv-qcard__head">
+        {trait && (
+          <span className="wv-qcard__trait">
+            <FlatIcon name={traitIcon(trait)} className="w-10 h-10" />
+            <span className="wv-label">{trait}</span>
+          </span>
+        )}
+        {/* The last seconds, said large. Each number drops in as the one before leaves. */}
+        {(last || timeUp) && (
+          <span className="wv-qcard__count" aria-hidden="true">
+            {timeUp ? <span className="wv-qcard__up">Time is up.</span> : <span key={left}>{left}</span>}
+          </span>
+        )}
+      </div>
 
-      // Add new answer
-      return [...prev, { question, selected_option }];
-    });
-  };
+      {question.scenario && <p className="wv-qcard__scenario">{question.scenario}</p>}
 
+      <fieldset className="wv-answers" disabled={leaving || timeUp}>
+        <legend className="wv-question">{text}</legend>
+        {question.options.map((option, i) => {
+          const on = picked === option._id;
+          return (
+            <label key={option._id} className="wv-option wv-qcard__option" style={{ '--i': i } as React.CSSProperties}>
+              <input
+                type="radio"
+                className="sr-only"
+                name={leaving ? undefined : question.question_id}
+                checked={on}
+                readOnly={leaving}
+                onChange={() => onPick?.(option._id)}
+              />
+              <span className="wv-option__key" data-on={on || undefined}>
+                <span>{KEYS[i]}</span>
+                <Check className="w-4 h-4" />
+              </span>
+              <span>{option.content}</span>
+            </label>
+          );
+        })}
+      </fieldset>
+    </section>
+  );
+};
 
-  const finishAssessment = () => {
-    onComplete(answers);
-  };
+export const AssessmentRunner: React.FC<AssessmentRunnerProps> = ({ questions = [], department, onComplete, onCancel }) => {
+  const total = questions.length;
+  const [index, setIndex] = useState(0);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [left, setLeft] = useState(() => secondsFor(questions[0]));
+  const [timeUp, setTimeUp] = useState(false);
+  const [leaving, setLeaving] = useState<number | null>(null);
+  const [asking, setAsking] = useState<'submit' | 'leave' | null>(null);
+  const [sending, setSending] = useState<'no' | 'yes' | 'failed'>('no');
+  const { data: skills } = useSkills();
 
-  const handleNext = () => {
-    if (currentIndex < totalQuestions - 1) {
-      setCurrentIndex(prev => prev + 1);
-    } else {
-      finishAssessment();
+  const question = questions[index];
+  const seconds = secondsFor(question);
+  const isLast = index === total - 1;
+  const traitOf = (q?: TestQuestion) => skills?.find((s) => s._id === q?.skill)?.skill_name;
+
+  // Kept in a ref so the clock always files the latest answers.
+  const answersRef = useRef(answers);
+  answersRef.current = answers;
+
+  const submit = useCallback(async () => {
+    setAsking(null);
+    setSending('yes');
+    try {
+      await onComplete(Object.entries(answersRef.current).map(([q, selected_option]) => ({ question: q, selected_option })));
+    } catch {
+      setSending('failed');
     }
-  };
+  }, [onComplete]);
 
+  const moveOn = useCallback(() => {
+    setAsking((a) => (a === 'submit' ? null : a));
+    if (index >= total - 1) { void submit(); return; }
+    setLeaving(index);
+    setTimeUp(false);
+    setIndex(index + 1);
+    setLeft(secondsFor(questions[index + 1]));
+  }, [index, total, questions, submit]);
+  const moveOnRef = useRef(moveOn);
+  moveOnRef.current = moveOn;
+
+  // One clock per question, read against the time it ends, so a tab in the
+  // background cannot stretch it.
+  const running = total > 0 && sending === 'no';
   useEffect(() => {
-    if (currentQuestion) {
-      setTimeLeft(currentQuestion.timeLimit || DEFAULT_TIME_PER_QUESTION);
-    }
-  }, [currentIndex, currentQuestion]);
+    if (!running) return;
+    const ends = Date.now() + seconds * 1000;
+    let after: number | undefined;
+    const clock = window.setInterval(() => {
+      const now = Math.max(0, Math.ceil((ends - Date.now()) / 1000));
+      setLeft(now);
+      if (now > 0) return;
+      window.clearInterval(clock);
+      setTimeUp(true);
+      after = window.setTimeout(() => moveOnRef.current(), TIME_UP_MS);
+    }, 200);
+    return () => { window.clearInterval(clock); window.clearTimeout(after); };
+  }, [index, seconds, running]);
 
+  // The filed card is gone once its movement is over.
   useEffect(() => {
-    if (timeLeft === 0) {
-      handleNext();
-      return;
-    }
+    if (leaving === null) return;
+    const done = window.setTimeout(() => setLeaving(null), 340);
+    return () => window.clearTimeout(done);
+  }, [leaving]);
 
-    const timer = setInterval(() => {
-      setTimeLeft(prev => Math.max(0, prev - 1));
-    }, 1000);
+  const picked = question ? answers[question.question_id] : undefined;
+  const pick = (id: string) => { if (!timeUp) setAnswers((a) => ({ ...a, [question.question_id]: id })); };
+  const next = () => { if (picked && !timeUp) { if (isLast) setAsking('submit'); else moveOn(); } };
 
-    return () => clearInterval(timer);
-  }, [timeLeft, currentIndex]);
+  // A to D choose an answer.
+  useEffect(() => {
+    if (!running || !question) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || asking) return;
+      const option = question.options[KEYS.indexOf(e.key.toUpperCase())];
+      if (option) pick(option._id);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
-  if (!currentQuestion) {
-    return <div className="p-8 text-left">No questions available.</div>;
+  if (!question) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-4">
+        <EmptyState figure="test" title="This test has no questions yet."
+          action={<Button variant="outline" onClick={onCancel}>Back to your dashboard</Button>}>
+          Try again later, or take another test.
+        </EmptyState>
+      </div>
+    );
   }
 
-  const isAlarm = timeLeft <= 5;
-  const currentAnswer = answers?.find(
-    ans => ans.question === currentQuestion?.question_id
-  );
+  if (sending === 'yes') return <Loader full label="Filing your answers" />;
 
-  const currentSkill = skillData?.find(
-    ans => ans._id === currentQuestion?.skill
-  );
-  const isCurrentAnswered = !!currentAnswer?.selected_option;
+  if (sending === 'failed') {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-4">
+        <EmptyState figure="searching" title="Your answers were not sent."
+          action={<Button onClick={() => void submit()}>Send them again</Button>}>
+          They are still on this page. Check your connection, then send them again.
+        </EmptyState>
+      </div>
+    );
+  }
+
+  const short = left <= SHORT;
+  const clock = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+  const behind = Math.min(2, total - 1 - index);
 
   return (
-    <div className="max-w-3xl mx-auto py-12 px-4">
-      {/* Header */}
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h2 className="text-2xl font-bold text-foreground tracking-tight">{department} test</h2>
-          <div className="flex items-center gap-2 mt-1">
-             <Badge variant="secondary" className="text-xs">
-                Question {currentIndex + 1} of {totalQuestions}
-             </Badge>
-             <span className="text-sm text-muted-foreground">Trait: <span className="font-medium text-foreground">{currentSkill?.skill_name}</span></span>
-          </div>
+    <div className="wv-test">
+      <header className="wv-testbar">
+        <img className="wv-testbar__mark" src={symbol} alt="Workervet" />
+        <h1 className="wv-testbar__name">{department} test</h1>
+        <span className="wv-testbar__count">Question {index + 1} of {total}</span>
+        <span className="wv-timer wv-test__timer" role="timer" aria-label={`${left} seconds left`} data-short={short || undefined}>
+          <Clock className="w-4 h-4" />
+          {timeUp ? 'Time is up' : short ? `${left} second${left === 1 ? '' : 's'} left` : `${clock} left`}
+        </span>
+      </header>
+
+      {/* One mark for each question: filed, open, to come */}
+      <div className="wv-test__rail" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={index + 1} aria-label={`Question ${index + 1} of ${total}`}>
+        {questions.map((q, i) => (
+          <span key={q.question_id} data-state={i < index ? 'filed' : i === index ? 'open' : undefined} />
+        ))}
+      </div>
+      <span className="sr-only" role="status">
+        {timeUp ? 'Time is up.' : left <= LAST ? `${LAST} seconds left.` : short ? `${SHORT} seconds left.` : ''}
+      </span>
+
+      <main className="wv-test__page">
+        <div className="wv-test__stack" data-behind={behind}>
+          {leaving !== null && (
+            <QuestionCard
+              key={`filed-${leaving}`}
+              leaving
+              question={questions[leaving]}
+              trait={traitOf(questions[leaving])}
+              picked={answers[questions[leaving].question_id]}
+              seconds={secondsFor(questions[leaving])}
+              left={SHORT + 1}
+            />
+          )}
+          <QuestionCard
+            key={question.question_id}
+            question={question}
+            trait={traitOf(question)}
+            picked={picked}
+            onPick={pick}
+            seconds={seconds}
+            left={left}
+            timeUp={timeUp}
+          />
         </div>
-        
-        <div className="flex items-center gap-4">
-            {/* Timer Display */}
-            <div className={cn(
-                "flex items-center gap-2 px-4 py-2 rounded-full border font-mono font-bold transition-all duration-300",
-                isAlarm 
-                  ? "bg-muted border-border text-destructive animate-pulse ring-2 ring-destructive/20" 
-                  : "bg-white border-border text-foreground-secondary"
-            )}>
-                {isAlarm ? <AlertTriangle className="w-4 h-4" /> : <Clock className="w-4 h-4" />}
-                <span>0:{timeLeft.toString().padStart(2, '0')} left</span>
-            </div>
-            <Button variant="ghost" onClick={onCancel}>Cancel</Button>
+
+        <div className="wv-testfoot wv-test__foot">
+          <Button variant="ghost" onClick={() => setAsking('leave')}>Leave the test</Button>
+          <p className="text-sm text-muted-foreground" data-short={(short && !picked) || undefined}>
+            {timeUp
+              ? picked ? 'Your answer is kept.' : 'No answer was chosen.'
+              : picked ? 'You can change your answer until you move on.' : short ? 'Choose an answer now.' : 'Choose one answer.'}
+          </p>
+          <Button onClick={next} disabled={!picked || timeUp} className="wv-test__next" data-ready={(!!picked && !timeUp) || undefined}>
+            {isLast ? 'Submit the test' : 'Next question'}
+            {!isLast && <ArrowRight className="w-4 h-4" />}
+          </Button>
         </div>
-      </div>
+      </main>
 
-      {/* Progress Bar */}
-      <div className="w-full bg-muted rounded-full h-2 mb-8 overflow-hidden relative">
-        <div 
-          className="bg-primary h-2 rounded-full transition-all duration-500 ease-in-out" 
-          style={{ width: `${progress}%` }}
-        ></div>
-      </div>
-
-      {/* Question Card */}
-      <Card className={cn("mb-8 shadow-md transition-colors duration-500", isAlarm && "border-border shadow-resting")}>
-        <CardContent className="p-8">
-          <div className="mb-8">
-            <p className="text-lg text-foreground leading-relaxed font-medium">
-              {currentQuestion.scenario}
-            </p>
-            <div className="mt-6 p-4 bg-accent/50 rounded-lg border-l-4 border-primary">
-               <h3 className="text-sm font-bold text-accent-foreground uppercase tracking-wider mb-2">Question</h3>
-               <p className="text-foreground font-medium">{currentQuestion.questionText}</p>
-            </div>
+      <Dialog open={asking !== null} onOpenChange={(open) => { if (!open) setAsking(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{asking === 'leave' ? 'Leave the test?' : 'Submit the test?'}</DialogTitle>
+            <DialogDescription>
+              {asking === 'leave'
+                ? 'Your answers so far are not sent. The clock keeps running while this is open.'
+                : 'Your answers are sent and cannot be changed after this.'}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+            <Button variant="outline" onClick={() => setAsking(null)}>{asking === 'leave' ? 'Stay on the test' : 'Go back'}</Button>
+            {asking === 'leave'
+              ? <Button onClick={onCancel}><X className="w-4 h-4" /> Leave the test</Button>
+              : <Button onClick={() => void submit()}>Submit the test</Button>}
           </div>
-
-          <div className="space-y-3">
-            {currentQuestion.options.map((option, idx) => {
-               const isSelected = currentAnswer?.selected_option === option._id;
-              return (
-                <div 
-                  key={idx}
-                  onClick={() => handleOptionSelect({question : currentQuestion.question_id, selected_option : option._id})}
-                  className={cn(
-                    "p-4 rounded-lg border cursor-pointer transition-all duration-200 flex items-center group",
-                    isSelected 
-                      ? "border-primary bg-accent" 
-                      : "border-border hover:border-border-strong hover:bg-background"
-                  )}
-                >
-                  <div className={cn(
-                    "w-5 h-5 rounded-full border flex items-center justify-center mr-4 transition-colors",
-                    isSelected ? "border-primary" : "border-border-strong group-hover:border-border-strong"
-                  )}>
-                     {isSelected && <div className="w-2.5 h-2.5 rounded-full bg-primary"></div>}
-                  </div>
-                  <span className={cn("text-sm font-medium", isSelected ? "text-foreground" : "text-foreground-secondary")}>
-                    {option?.content}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Actions */}
-      <div className="flex justify-end">
-        <Button 
-          disabled={!isCurrentAnswered} 
-          onClick={handleNext}
-          className="min-w-[140px]"
-        >
-          {currentIndex === totalQuestions - 1 ? 'Submit the test' : 'Next question'} 
-          {currentIndex < totalQuestions - 1 && <ArrowRight className="w-4 h-4 ml-2" />}
-        </Button>
-      </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

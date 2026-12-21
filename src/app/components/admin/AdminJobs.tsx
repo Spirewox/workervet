@@ -294,7 +294,7 @@ export const AdminJobsPage = () => {
                 id="salary_range"
                 value={form.salary_range}
                 onChange={(e) => setForm((f) => ({ ...f, salary_range: e.target.value }))}
-                placeholder="e.g. £24k–£28k"
+                placeholder="e.g. ₦240k - ₦280k"
               />
             </div>
 

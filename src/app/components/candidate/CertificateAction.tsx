@@ -1,166 +1,101 @@
 // wv-ok-file words: "unlocked" below is the API contract's field name, not interface copy
-import { FormEvent, useState } from "react";
-import { Award, Download, CreditCard, Printer, CheckCircle2 } from "../brand/icons";
+import { useState } from "react";
 import { toast } from "react-toastify";
+import { Award, CreditCard, Download } from "../brand/icons";
+import { LoaderMark } from "../brand/Loader";
 import { Button } from "../ui/button";
-import { Input } from "../ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "../ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../ui/dialog";
 import { useAuth } from "../../context/AuthContext";
-import {
-  useCertificateAccess,
-  usePurchaseCertificate,
-  useRequestCertificateHardCopy,
-} from "../../hooks/useCertificates";
-import {
-  CERTIFICATE_PRICE,
-  CERTIFICATE_HARDCOPY_FEE,
-  formatPrice,
-} from "../../lib/trainingContent";
+import { useCertificateAccess, usePurchaseCertificate } from "../../hooks/useCertificates";
+import { CERTIFICATE_PRICE, formatPrice } from "../../lib/trainingContent";
 import { generateCertificatePdf } from "../../lib/certificate";
+import { inWords, passedTraits, type TraitScore } from "../../lib/traits";
+import { CertificatePreview } from "./CertificatePreview";
 
-// Pay-then-download certificate for a passed assessment, plus a paid hard-copy
-// (printed/shipped) request once the certificate is owned.
-export const CertificateAction = ({
-  assessmentId,
-  courseTitle,
-  scoreLabel,
-  className,
-}: {
+/**
+ * One certificate for the traits a candidate passed in a test. They see it
+ * first, then buy it, then download it as a PDF. Nothing is offered when no
+ * trait was passed.
+ */
+export const CertificateAction = ({ assessmentId, testName, traits, className, size, variant = "outline" }: {
   assessmentId: string;
-  courseTitle: string;
-  scoreLabel: string;
+  testName: string;
+  traits?: TraitScore[];
   className?: string;
+  size?: "default" | "sm" | "lg";
+  variant?: "default" | "outline";
 }) => {
   const { user } = useAuth();
   const { data: access } = useCertificateAccess();
   const purchase = usePurchaseCertificate();
-  const hardCopy = useRequestCertificateHardCopy();
+  const [open, setOpen] = useState(false);
+  const [drawing, setDrawing] = useState(false);
 
-  const [hcOpen, setHcOpen] = useState(false);
-  const [hcForm, setHcForm] = useState(() => ({
-    full_name: user?.full_name ?? "",
-    address: "",
-    city: "",
-    country: "",
-  }));
+  const passed = passedTraits(traits);
+  if (!passed.length) return null;
 
   const owned = !!access?.unlocked?.includes(assessmentId);
-  const certId = `WV-${assessmentId.replace(/[^a-z0-9]/gi, "").slice(-6).toUpperCase()}`;
+  const record = access?.issued?.[assessmentId];
+  const certificate = {
+    name: user?.full_name || "Candidate",
+    traits: passed,
+    source: testName,
+    kind: "test" as const,
+    certId: record?.certificate_id ?? `WV-${assessmentId.replace(/[^a-z0-9]/gi, "").slice(-6).toUpperCase()}`,
+    issued: record ? new Date(record.issued_at) : new Date(),
+  };
 
-  const download = () =>
-    generateCertificatePdf({
-      name: user?.full_name || "Candidate",
-      courseTitle,
-      dateLabel: new Date().toLocaleDateString(undefined, {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      }),
-      scoreLabel,
-      certId,
-    });
+  const download = async () => {
+    try {
+      setDrawing(true);
+      await generateCertificatePdf(certificate);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "The certificate did not download. Try again.");
+    } finally {
+      setDrawing(false);
+    }
+  };
 
   const buy = () =>
     purchase.mutate(assessmentId, {
       onSuccess: () => toast.success("Certificate issued"),
-      onError: (e) => toast.error(e instanceof Error ? e.message : "Payment failed"),
+      onError: (e) => toast.error(e instanceof Error ? e.message : "The payment did not go through. Try again."),
     });
 
-  const submitHardCopy = (e: FormEvent) => {
-    e.preventDefault();
-    hardCopy.mutate(
-      { assessmentId, details: hcForm },
-      {
-        onSuccess: () => {
-          toast.success("Hard-copy certificate request received");
-          setHcOpen(false);
-          hardCopy.reset();
-        },
-        onError: (err) => toast.error(err instanceof Error ? err.message : "Request failed"),
-      }
-    );
-  };
-  const hcValid = hcForm.full_name && hcForm.address && hcForm.city && hcForm.country;
-
-  if (!owned) {
-    return (
-      <Button variant="outline" className={className} onClick={buy} disabled={purchase.isPending}>
-        <Award className="w-4 h-4" />
-        {purchase.isPending ? "Processing..." : `Get certificate · ${formatPrice(CERTIFICATE_PRICE)}`}
-      </Button>
-    );
-  }
-
+  const names = inWords(passed.map((t) => t.skill_name));
   return (
-    <div className={`flex flex-col gap-2 ${className ?? ""}`}>
-      <Button
-        variant="secondary"
-        className="w-full bg-muted text-(--wv-status-passed) hover:bg-muted border border-border"
-        onClick={download}
-      >
-        <Download className="w-4 h-4 mr-2" /> Download certificate
+    <>
+      <Button variant={variant} size={size} className={className} onClick={() => setOpen(true)}>
+        <Award className="w-4 h-4" />
+        {owned ? "Your certificate" : `Get your certificate · ${formatPrice(CERTIFICATE_PRICE)}`}
       </Button>
 
-      <Dialog open={hcOpen} onOpenChange={setHcOpen}>
-        <DialogTrigger asChild>
-          <Button variant="outline" className="w-full">
-            <Printer className="w-4 h-4 mr-2" /> Request hard copy ·{" "}
-            {formatPrice(CERTIFICATE_HARDCOPY_FEE)}
-          </Button>
-        </DialogTrigger>
-        <DialogContent>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="sm:max-w-3xl">
           <DialogHeader>
-            <DialogTitle>Request a printed certificate</DialogTitle>
+            <DialogTitle>{owned ? "Your certificate." : "One certificate for what you passed."}</DialogTitle>
+            <DialogDescription>
+              {names}, from the {testName} test. It is digital: a PDF to download, print or send with an application.
+            </DialogDescription>
           </DialogHeader>
-          <p className="text-sm text-muted-foreground -mt-1">
-            {courseTitle} · a printed, framed certificate shipped to you for{" "}
-            {formatPrice(CERTIFICATE_HARDCOPY_FEE)}.
-          </p>
-          <form onSubmit={submitHardCopy} className="space-y-3 mt-1">
-            <Input
-              placeholder="Full name"
-              value={hcForm.full_name}
-              onChange={(e) => setHcForm((f) => ({ ...f, full_name: e.target.value }))}
-            />
-            <Input
-              placeholder="Delivery address"
-              value={hcForm.address}
-              onChange={(e) => setHcForm((f) => ({ ...f, address: e.target.value }))}
-            />
-            <div className="grid grid-cols-2 gap-3">
-              <Input
-                placeholder="City"
-                value={hcForm.city}
-                onChange={(e) => setHcForm((f) => ({ ...f, city: e.target.value }))}
-              />
-              <Input
-                placeholder="Country"
-                value={hcForm.country}
-                onChange={(e) => setHcForm((f) => ({ ...f, country: e.target.value }))}
-              />
-            </div>
-            <Button type="submit" className="w-full" disabled={!hcValid || hardCopy.isPending}>
-              {hardCopy.isPending ? (
-                "Processing..."
-              ) : (
-                <>
-                  <CreditCard className="w-4 h-4 mr-2" /> Pay{" "}
-                  {formatPrice(CERTIFICATE_HARDCOPY_FEE)} &amp; request
-                </>
-              )}
-            </Button>
-            <p className="text-[11px] text-muted-foreground flex items-center justify-center gap-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5" /> Secure checkout · ships in 7–10 days
+          <CertificatePreview {...certificate} specimen={!owned} />
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <p className="text-sm text-muted-foreground">
+              {owned ? `Certificate ${certificate.certId}.` : "Paid once. Download it as often as you need."}
             </p>
-          </form>
+            {owned ? (
+              <Button onClick={() => void download()} disabled={drawing}>
+                {drawing ? <LoaderMark /> : <Download className="w-4 h-4" />} {drawing ? "Preparing the PDF" : "Download the PDF"}
+              </Button>
+            ) : (
+              <Button onClick={buy} disabled={purchase.isPending}>
+                {purchase.isPending ? <LoaderMark /> : <CreditCard className="w-4 h-4" />}
+                {purchase.isPending ? "Taking payment" : `Pay ${formatPrice(CERTIFICATE_PRICE)}`}
+              </Button>
+            )}
+          </div>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 };

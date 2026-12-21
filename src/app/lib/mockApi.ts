@@ -28,48 +28,56 @@ const user = {
 const jobs = [
   {
     _id: "job-1",
+    employer_name: "Sample Care Home",
+    requirements: ["Kind and patient with older people", "Able to work shifts, including weekends", "Keeps clear daily records"],
     job_title: "Care assistant",
     job_description:
       "Support residents with daily living, dignity, and compassionate hands-on care in a busy facility.",
     department: deptById["dept-care"],
-    location: "Manchester, UK",
-    salary_range: "£24k–£28k",
+    location: "Lagos",
+    salary_range: "₦240k - ₦280k",
     is_active: true,
     is_certified: true,
     is_applied: true,
   },
   {
     _id: "job-2",
+    employer_name: "Sample Logistics",
+    requirements: ["Plans rotas and deliveries", "Calm when plans change", "Good with spreadsheets"],
     job_title: "Operations coordinator",
     job_description:
       "Keep the floor running: scheduling, supplies and handovers between shifts and teams.",
     department: deptById["dept-ops"],
-    location: "Leeds, UK",
-    salary_range: "£30k–£34k",
+    location: "Abuja",
+    salary_range: "₦300k - ₦340k",
     is_active: true,
     is_certified: false,
     is_applied: false,
   },
   {
     _id: "job-3",
+    employer_name: "Sample Clinic",
+    requirements: ["Greets visitors well", "Keeps records private", "Types accurately"],
     job_title: "Front desk administrator",
     job_description:
       "First point of contact: greet visitors, manage records, and handle confidential information with care.",
     department: deptById["dept-admin"],
     location: "Remote",
-    salary_range: "£22k–£26k",
+    salary_range: "₦200k - ₦240k",
     is_active: true,
     is_certified: true,
     is_applied: true,
   },
   {
     _id: "job-4",
+    employer_name: "Sample Care Home",
+    requirements: ["Has led a small team", "Two years or more in care"],
     job_title: "Senior care worker",
     job_description:
       "Lead a small team, mentor new starters, and uphold the highest standards of trust and integrity.",
     department: deptById["dept-care"],
-    location: "Birmingham, UK",
-    salary_range: "£28k–£32k",
+    location: "Ibadan",
+    salary_range: "₦320k - ₦380k",
     is_active: true,
     is_certified: true,
     is_applied: false,
@@ -592,7 +600,34 @@ const roster = candidateRoster.map((c) => ({ ...c, status: "active" as string })
 
 // In-memory entitlements (reset on page reload).
 const purchasedTrainings = new Set<string>();
-const purchasedCertificates = new Set<string>();
+const completedTrainings = new Set<string>();
+const issuedCertificates: Record<string, { certificate_id: string; issued_at: string }> = {};
+
+// The candidate's own profile, kept until the page reloads.
+let profile: Record<string, unknown> = {
+  headline: "Care assistant with four years in elderly care",
+  about: "",
+  phone: user.phone,
+  location: "Lagos",
+  linkedin: "",
+  links: [],
+  experience: [{ role: "Care assistant", employer: "Sample Care Home", from: "March 2022", to: "Present", summary: "Daily care for twelve residents, and the handover record for each shift." }],
+  education: [],
+  cv: user.cv,
+};
+
+const traitByName = (name: string) => skillEntities.find((k) => k.skill_name.toLowerCase() === name.toLowerCase());
+const questionsOnTrait = (name: string) =>
+  Object.values(questionsByDept).flat().filter((q) => q.skill_category === traitByName(name)?._id);
+
+type Scored = { skill_name: string; percentage: number };
+// A trait passed on a retake replaces the score it had, everywhere it is shown.
+const recordTrait = ({ skill_name, percentage }: Scored) => {
+  const lists = [...candidateAssessments.map((a) => a.skills), ...applications.map((a) => a.assessment?.skills ?? [])] as Scored[][];
+  lists.forEach((list) => list.forEach((k) => { if (k.skill_name === skill_name && k.percentage < percentage) k.percentage = percentage; }));
+  const own = candidateSkills.skills.find((k) => k.skill_name === skill_name);
+  if (own && own.percentage < percentage) own.percentage = percentage;
+};
 
 const paginate = <T,>(items: T[]) => ({
   data: items,
@@ -649,9 +684,23 @@ const resolve = (config: InternalAxiosRequestConfig): unknown | undefined => {
       purchasedTrainings.add(decodeURIComponent(trainingPurchase[1]));
       return { success: true };
     }
+    const trained = path.match(/^training\/(.+)\/complete$/);
+    if (trained) {
+      completedTrainings.add(decodeURIComponent(trained[1]));
+      return { success: true };
+    }
+    if (path === "users/candidate/profile") {
+      profile = { ...profile, ...body, updated_at: new Date().toString() };
+      return profile;
+    }
+    if (path === "uploads/cv") {
+      const file = config.data instanceof FormData ? config.data.get("file") : null;
+      return file instanceof File ? { secure_url: URL.createObjectURL(file), file_name: file.name } : undefined;
+    }
     const certPurchase = path.match(/^assessment\/(.+)\/certificate\/purchase$/);
     if (certPurchase) {
-      purchasedCertificates.add(decodeURIComponent(certPurchase[1]));
+      const id = decodeURIComponent(certPurchase[1]);
+      issuedCertificates[id] = { certificate_id: `WV-${uid().slice(0, 6).toUpperCase()}`, issued_at: new Date().toString() };
       return { success: true };
     }
 
@@ -659,23 +708,37 @@ const resolve = (config: InternalAxiosRequestConfig): unknown | undefined => {
     const submitMatch = path.match(/^assessment\/(.+)\/submit$/);
     if (submitMatch) {
       const assessmentId = decodeURIComponent(submitMatch[1]);
+      const onTrait = assessmentId.match(/^as-trait-(.+)$/)?.[1];
       const deptId = assessmentId.replace(/^as-/, "");
-      const dept = deptById[deptId];
-      const qs = questionsByDept[deptId] ?? [];
+      const qs = onTrait ? questionsOnTrait(onTrait) : questionsByDept[deptId] ?? [];
       const answers = (body.answers as { question: string; selected_option: string }[]) ?? [];
-      let correct = 0;
-      for (const q of qs) {
-        const ans = answers.find((a) => a.question === q._id);
-        if (ans && q.options[q.correct_option_index]?._id === ans.selected_option) correct++;
+      const right = (q: MockQuestion) =>
+        answers.find((a) => a.question === q._id)?.selected_option === q.options[q.correct_option_index]?._id;
+      const share = (list: MockQuestion[]) => Math.round((list.filter(right).length / (list.length || 1)) * 100);
+      const percentage = share(qs);
+      const traitScores = skillEntities
+        .map((k) => ({ skill_name: k.skill_name, mine: qs.filter((q) => q.skill_category === k._id) }))
+        .filter((k) => k.mine.length)
+        .map((k) => ({ skill_name: k.skill_name, percentage: share(k.mine) }));
+      const result = percentage >= 70 ? "pass" : "fail";
+      const submitted_at = new Date().toString();
+      if (onTrait) {
+        traitScores.forEach(recordTrait);
+      } else {
+        const score = `${qs.filter(right).length}/${qs.length}`;
+        const onRecord = candidateAssessments.find((a) => a.department._id === deptId);
+        const entry = { assessment_id: assessmentId, score, percentage, result, status: "submitted", submitted_at, skills: traitScores };
+        if (onRecord) Object.assign(onRecord, entry);
+        else candidateAssessments.unshift({ ...entry, department: { _id: deptId, name: deptById[deptId]?.department_name ?? "Test" }, expires_at: "" });
       }
-      const total = qs.length || 1;
-      const percentage = Math.round((correct / total) * 100);
       return {
         assessment_id: assessmentId,
-        department_name: dept?.department_name ?? "Assessment",
-        result: percentage >= 70 ? "pass" : "fail",
+        department_name: deptById[deptId]?.department_name ?? "Character",
+        skill_name: onTrait ? traitByName(onTrait)?.skill_name : undefined,
+        skills: traitScores,
+        result,
         percentage,
-        total_score: correct,
+        total_score: qs.filter(right).length,
         max_score: qs.length,
         jobId: null,
       };
@@ -696,7 +759,8 @@ const resolve = (config: InternalAxiosRequestConfig): unknown | undefined => {
         is_active: (body.is_active as boolean) ?? true,
         is_certified: (body.is_certified as boolean) ?? false,
         is_applied: false,
-        application_count: 0,
+        employer_name: (body.employer_name as string) ?? "",
+        requirements: (body.requirements as string[]) ?? [],
       };
       jobs.push(job);
       return job;
@@ -879,25 +943,27 @@ const resolve = (config: InternalAxiosRequestConfig): unknown | undefined => {
   if (candSkills)
     return skillsByCandidate[decodeURIComponent(candSkills[1])] ?? candidateSkills;
   if (path === "assessment/certificates")
-    return { unlocked: Array.from(purchasedCertificates) };
+    return { unlocked: Object.keys(issuedCertificates), issued: issuedCertificates };
   if (path === "assessment/candidate") return candidateAssessments;
 
-  // Candidate takes an assessment for a department: GET assessment/:deptId
-  const takeAssessment = path.match(/^assessment\/([^/]+)$/);
+  if (path === "users/candidate/profile") return profile;
+
+  // Candidate takes a test: GET assessment/:deptId, or assessment/trait/:trait after training
+  const takeAssessment = path.match(/^assessment\/(?:trait\/)?([^/]+)$/);
   if (takeAssessment) {
-    const deptId = decodeURIComponent(takeAssessment[1]);
-    const dept = deptById[deptId];
-    const qs = questionsByDept[deptId] ?? [];
+    const key = decodeURIComponent(takeAssessment[1]);
+    const onTrait = path.startsWith("assessment/trait/") ? traitByName(key) : undefined;
+    const qs = onTrait ? questionsOnTrait(key) : questionsByDept[key] ?? [];
     return {
-      assessment_id: `as-${deptId}`,
-      department_id: deptId,
-      department_name: dept?.department_name ?? "Assessment",
+      assessment_id: onTrait ? `as-trait-${onTrait.skill_name}` : `as-${key}`,
+      department_id: onTrait ? undefined : key,
+      department_name: onTrait ? undefined : deptById[key]?.department_name ?? "Character",
+      skill_name: onTrait?.skill_name,
       expires_at: null,
       total_questions: qs.length,
       questions: qs.map((q, i) => ({
         index: i,
         question_id: q._id,
-        questionText: q.question_text,
         question_text: q.question_text,
         scenario: q.scenario ?? "",
         skill: q.skill_category,
@@ -925,7 +991,7 @@ const resolve = (config: InternalAxiosRequestConfig): unknown | undefined => {
     return { department_id: id, total: questions.length, questions };
   }
 
-  if (path === "training/access") return { unlocked: Array.from(purchasedTrainings) };
+  if (path === "training/access") return { unlocked: Array.from(purchasedTrainings), completed: Array.from(completedTrainings) };
 
   const training = path.match(/^training\/(.+)$/);
   if (training) return getTrainingCourse(decodeURIComponent(training[1]));

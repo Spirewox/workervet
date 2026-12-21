@@ -3,8 +3,10 @@ import { useState } from "react";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { Button } from "../ui/button";
-import { LogOut, Menu, Search, X } from "../brand/icons";
+import { ActionMenu } from "../brand/ActionMenu";
+import { Icon, LogOut, Menu, Search, X } from "../brand/icons";
 import { NavHandle, NavList, useNavCollapsed, type NavGroup } from "../brand/SideNav";
+import { FetchLine } from "../brand/Loader";
 import { Logo, LogoMark } from "../Logo";
 
 const NAV: NavGroup[] = [
@@ -15,6 +17,7 @@ const NAV: NavGroup[] = [
       { path: "/dashboard/jobs", label: "Job board", icon: "jobs" },
       { path: "/dashboard/applications", label: "My applications", icon: "document" },
       { path: "/dashboard/training", label: "Training", icon: "course" },
+      { path: "/dashboard/profile", label: "My profile", icon: "profile" },
     ],
   },
 ];
@@ -96,6 +99,7 @@ export const DashboardLayout = () => {
 
   return (
     <div className="wv-frame min-h-screen bg-background/60" data-collapsed={collapsed || undefined}>
+      <FetchLine />
       {/* Desktop sidebar */}
       <aside className="wv-frame__side hidden lg:block fixed inset-y-0 left-0 z-30">
         {sidebar(collapsed)}
@@ -138,13 +142,23 @@ export const DashboardLayout = () => {
             />
           </form>
           <div className="ml-auto flex items-center gap-3">
-            <div className="text-right hidden sm:block leading-tight">
-              <p className="text-sm font-semibold text-foreground">{user?.full_name || "Candidate"}</p>
-              <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{departmentLabel || "Candidate"}</p>
-            </div>
-            <div className="w-9 h-9 rounded-full bg-accent text-primary flex items-center justify-center font-semibold text-sm">
-              {initials}
-            </div>
+            <ActionMenu
+              className="wv-account"
+              label="Your account"
+              head={<><strong>{user?.full_name || "Candidate"}</strong>{user?.email}</>}
+              actions={[
+                { label: "My profile", icon: "profile", hint: "CV, LinkedIn and experience", onSelect: () => go("/dashboard/profile") },
+                { label: "My applications", icon: "document", onSelect: () => go("/dashboard/applications") },
+                { label: "Log out", icon: "signout", apart: true, onSelect: handleLogout },
+              ]}
+            >
+              <span className="hidden sm:block leading-tight">
+                <span className="block text-sm font-semibold">{user?.full_name || "Candidate"}</span>
+                <span className="block text-[10px] uppercase tracking-wider text-muted-foreground">{departmentLabel || "Candidate"}</span>
+              </span>
+              <span className="w-9 h-9 rounded-full bg-accent text-primary flex items-center justify-center font-semibold text-sm">{initials}</span>
+              <Icon name="down" filled={false} className="wv-drop__chevron w-4 h-4" />
+            </ActionMenu>
           </div>
         </header>
 

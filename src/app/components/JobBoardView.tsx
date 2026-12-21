@@ -1,11 +1,15 @@
+import { useAuth } from '../context/AuthContext';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { IJob } from '../interface/job.interface';
 import { getJobPostings } from '../services/dataStore';
 import { ShareJobModal } from './ShareJobModal';
-import { FlatIcon, Lock, MapPin, Search, Share2, departmentIcon } from "./brand/icons";
+import { FlatIcon, Lock, MapPin, Search, Share2, jobIcon } from "./brand/icons";
 import { DataTable } from "./brand/DataTable";
 import { EmptyState } from "./brand/EmptyState";
+import { Dropdown } from "./brand/Dropdown";
+import { FilterPanel } from "./brand/FilterPanel";
+import { LoadingCards } from "./brand/Loader";
 import { ViewToggle, useViewMode } from "./brand/ViewToggle";
 import { Button } from "./ui/button";
 import hired from "../assets/illustration/hired.webp";
@@ -31,9 +35,8 @@ export const JobBoardView: React.FC = () => {
     navigate(`/jobs/${id}`);
   };
 
-  const handleLogin = () => {
-    navigate('/login');
-  };
+  const { user } = useAuth();
+  const handleLogin = () => navigate(user ? '/dashboard' : '/login');
 
   return (
     <div className="min-h-screen bg-white text-foreground font-sans selection:bg-muted">
@@ -45,7 +48,7 @@ export const JobBoardView: React.FC = () => {
             onClick={handleLogin} 
             className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5"
           >
-            <Lock className="w-3 h-3" /> Login
+            {user ? "Your dashboard" : <><Lock className="w-3 h-3" /> Login</>}
           </button>
         </div>
       </nav>
@@ -79,18 +82,6 @@ export const JobBoardView: React.FC = () => {
              </div>
          </div>
 
-         {/* One chip per department */}
-         <div className="wv-toolbar mt-4">
-             <button type="button" className="wv-filter" aria-pressed={department === ''} onClick={() => setDepartment('')}>
-                 All departments
-             </button>
-             {departments?.map((dept) => (
-                 <button key={dept._id} type="button" className="wv-filter" aria-pressed={department === dept._id}
-                     onClick={() => setDepartment(dept._id)}>
-                     {dept.department_name}
-                 </button>
-             ))}
-         </div>
         </div>
         <div className="hidden lg:flex items-end justify-center rounded-card bg-(--wv-carbon) overflow-hidden px-6 pt-8">
           <img src={hired} alt="" className="w-[135%] max-w-none" />
@@ -99,16 +90,20 @@ export const JobBoardView: React.FC = () => {
 
       {/* Job Grid */}
       <main className="max-w-7xl mx-auto px-6 pb-24 space-y-6">
-        {!!jobs?.data?.length && (
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="font-display font-extrabold text-h3 tracking-display">Open jobs.</h2>
-            <ViewToggle view={view} onChange={setView} />
-          </div>
-        )}
+        <FilterPanel
+          list="open-jobs"
+          start={<h2 className="font-display font-extrabold text-h3 tracking-display">Open jobs.</h2>}
+          end={<ViewToggle view={view} onChange={setView} />}
+          applied={department ? [departments?.find((d) => d._id === department)?.department_name ?? "Department"] : []}
+          onClear={() => setDepartment('')}
+        >
+          <label className="wv-filters__field max-w-sm"><span>Department</span>
+              <Dropdown value={department} onChange={setDepartment}
+                  options={[{ value: "", label: "All departments" }, ...(departments ?? []).map((d) => ({ value: d._id, label: d.department_name }))]} />
+          </label>
+        </FilterPanel>
         {jobsLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-52 rounded-card bg-muted animate-pulse" />)}
-          </div>
+          <LoadingCards count={6} label="Loading open jobs" />
         ) : !jobs?.data?.length ? (
           <EmptyState
             figure={hasFilters ? "searching" : "jobs"}
@@ -125,10 +120,11 @@ export const JobBoardView: React.FC = () => {
             columns={[
               { key: "job", head: "Job", cell: (j) => (
                 <div className="flex items-center gap-3">
-                  <FlatIcon name={departmentIcon((j.department as Department).department_name)} className="w-10 h-10" />
+                  <FlatIcon name={jobIcon(j)} className="w-10 h-10" />
                   <span className="font-semibold text-foreground">{j.job_title}</span>
                 </div>
               ) },
+              { key: "employer", head: "Employer", cell: (j) => j.employer_name || "—" },
               { key: "department", head: "Department", cell: (j) => (j.department as Department).department_name },
               { key: "location", head: "Location", cell: (j) => j.location || "—" },
               { key: "salary", head: "Salary", cell: (j) => <span className="whitespace-nowrap tabular-nums">{j.salary_range || "—"}</span> },
@@ -149,10 +145,10 @@ export const JobBoardView: React.FC = () => {
               return (
                 <article key={job._id} className="rounded-card bg-card p-6 shadow-resting hover:shadow-raised transition-shadow flex flex-col">
                   <div className="flex items-start gap-3">
-                    <FlatIcon name={departmentIcon(dept)} className="w-10 h-10" />
+                    <FlatIcon name={jobIcon(job)} className="w-10 h-10" />
                     <div className="min-w-0">
                       <h3 className="font-semibold text-foreground leading-tight">{job.job_title}</h3>
-                      <p className="text-sm text-muted-foreground mt-1">{dept}</p>
+                      <p className="text-sm text-muted-foreground mt-1">{[job.employer_name, dept].filter(Boolean).join(", ")}</p>
                     </div>
                   </div>
                   <p className="text-sm text-foreground-secondary line-clamp-2 leading-relaxed mt-4">{job.job_description}</p>
