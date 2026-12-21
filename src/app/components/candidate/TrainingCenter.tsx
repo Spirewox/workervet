@@ -61,7 +61,7 @@ const TrainingCard = ({ trait, stage, onOpen, onTest }: { trait: TraitScore; sta
         </div>
         <div className="flex items-center justify-between gap-2 flex-wrap text-sm text-muted-foreground">
           <span className="flex items-center gap-1.5">
-            <PlayCircle className="w-4 h-4" /> {course.modules.length} modules, {course.quiz.length}-question check
+            <PlayCircle className="w-4 h-4" /> {course.modules.length} modules, {course.quiz.length} question{course.quiz.length === 1 ? "" : "s"}
           </span>
           <Standing stage={stage} />
         </div>

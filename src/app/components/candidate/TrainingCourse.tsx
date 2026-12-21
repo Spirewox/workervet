@@ -37,7 +37,7 @@ const Included = ({ course }: { course: Course }) => (
     {([
       [PlayCircle, `${course.modules.length} module${course.modules.length === 1 ? "" : "s"}, with video and reading`],
       [FileText, `${course.resources.length} resource${course.resources.length === 1 ? "" : "s"}`],
-      [ListChecks, `A ${course.quiz.length}-question check at the end`],
+      [ListChecks, `${course.quiz.length} question${course.quiz.length === 1 ? "" : "s"} at the end`],
     ] as const).map(([Icon, words]) => (
       <li key={words} className="flex items-center gap-3"><Icon className="w-5 h-5 text-primary" />{words}</li>
     ))}
@@ -123,7 +123,7 @@ export const TrainingCourse = ({ skillName, onBack, onTakeTest }: {
           </div>
           <div className="p-6 sm:p-8 flex flex-col gap-6">
             <Included course={course} />
-            <p className="text-foreground-secondary">When you pass the check, a test on {skillName.toLowerCase()} opens for you.</p>
+            <p className="text-foreground-secondary">When you pass the questions, a test on {skillName.toLowerCase()} opens for you.</p>
             <div className="mt-auto border-t border-border pt-6">
               <p className="font-display font-extrabold text-h2 tracking-display">{price}</p>
               <p className="text-sm text-muted-foreground mb-4">Paid once</p>
@@ -162,7 +162,7 @@ export const TrainingCourse = ({ skillName, onBack, onTakeTest }: {
   const submitCheck = () => {
     setSubmitted(true);
     window.scrollTo({ top: 0, behavior: "smooth" });
-    if (passedCheck) complete.mutate(skillName, { onError: () => toast.error("Your pass was not saved. Submit the check again.") });
+    if (passedCheck) complete.mutate(skillName, { onError: () => toast.error("Your pass was not saved. Submit your answers again.") });
   };
 
   const downloadCertificate = async () => {
@@ -204,7 +204,7 @@ export const TrainingCourse = ({ skillName, onBack, onTakeTest }: {
 
       {trained && !checking && (
         <div className="rounded-card bg-accent p-5 flex flex-col sm:flex-row sm:items-center gap-4">
-          <p className="flex-1 text-foreground">You passed this course's check. The test on {skillName.toLowerCase()} is open.</p>
+          <p className="flex-1 text-foreground">You passed this course's questions. The test on {skillName.toLowerCase()} is open.</p>
           <Button onClick={onTakeTest}>Take the {skillName.toLowerCase()} test <ArrowRight className="w-4 h-4" /></Button>
         </div>
       )}
@@ -225,7 +225,7 @@ export const TrainingCourse = ({ skillName, onBack, onTakeTest }: {
               <span ref={end} className="block h-px" aria-hidden="true" />
               <div className="mt-8 pt-6 border-t border-border flex flex-col sm:flex-row sm:items-center gap-3">
                 <Button variant={trained ? "outline" : "default"} onClick={finish} disabled={!canFinish}>
-                  {index < course.modules.length - 1 ? "Next module" : "Start the check"} <ArrowRight className="w-4 h-4" />
+                  {index < course.modules.length - 1 ? "Next module" : "Start the questions"} <ArrowRight className="w-4 h-4" />
                 </Button>
                 {!canFinish && (
                   <p className="text-sm text-muted-foreground">
@@ -257,7 +257,8 @@ export const TrainingCourse = ({ skillName, onBack, onTakeTest }: {
                   <button type="button" disabled={!allDone} onClick={openCheck}
                     className="wv-step text-sm">
                     {allDone ? <ListChecks className="w-5 h-5 text-primary" /> : <Lock className="w-5 h-5" />}
-                    <span className="flex-1">The check, {course.quiz.length} questions</span>
+                    <span className="flex-1">Questions</span>
+                    <span className="tabular-nums">{course.quiz.length}</span>
                   </button>
                 </li>
               </ol>
@@ -281,7 +282,7 @@ export const TrainingCourse = ({ skillName, onBack, onTakeTest }: {
               <p className={`mt-2 ${passedCheck ? "text-(--wv-carbon)" : "text-foreground-secondary"}`}>
                 {passedCheck
                   ? `Now take the test on ${skillName.toLowerCase()}. Pass it and the trait joins your certificate.`
-                  : "Read the answers below, go over the modules, then take the check again."}
+                  : "Read the answers below, go over the modules, then answer the questions again."}
               </p>
               <div className="flex flex-col sm:flex-row gap-3 mt-6">
                 {passedCheck ? (
@@ -293,7 +294,7 @@ export const TrainingCourse = ({ skillName, onBack, onTakeTest }: {
                   </>
                 ) : (
                   <>
-                    <Button onClick={openCheck}>Take the check again</Button>
+                    <Button onClick={openCheck}>Answer the questions again</Button>
                     <Button variant="outline" onClick={() => { setChecking(false); setIndex(0); }}>Go over the modules</Button>
                   </>
                 )}
@@ -305,8 +306,8 @@ export const TrainingCourse = ({ skillName, onBack, onTakeTest }: {
             {!submitted && (
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <h2 className="font-display font-extrabold text-h3 tracking-display">The check.</h2>
-                  <p className="text-muted-foreground mt-1">{course.quiz.length} questions. Pass at {Math.round(course.passMark * 100)}%.</p>
+                  <h2 className="font-display font-extrabold text-h3 tracking-display">Questions.</h2>
+                  <p className="text-muted-foreground mt-1">{course.quiz.length} question{course.quiz.length === 1 ? "" : "s"}. Pass at {Math.round(course.passMark * 100)}%.</p>
                 </div>
                 <Button variant="ghost" size="sm" onClick={() => setChecking(false)}>Back to the course</Button>
               </div>
@@ -335,7 +336,7 @@ export const TrainingCourse = ({ skillName, onBack, onTakeTest }: {
             ))}
             {!submitted && (
               <div className="flex items-center gap-4 flex-wrap">
-                <Button onClick={submitCheck} disabled={!answered}>Submit the check</Button>
+                <Button onClick={submitCheck} disabled={!answered}>Submit your answers</Button>
                 {!answered && <p className="text-sm text-muted-foreground">Answer every question to submit.</p>}
               </div>
             )}
