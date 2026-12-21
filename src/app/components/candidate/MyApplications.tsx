@@ -118,13 +118,13 @@ const ResultBreakdown = ({
 
   return (
     <div className="rounded-xl border border-border bg-background/60 p-4 space-y-3">
-      <div className="flex items-center justify-between">
-        <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-label tracking-label font-semibold uppercase text-muted-foreground">
           Test result
         </span>
         {inProgress ? (
           <Badge variant="outline" className="gap-1">
-            <Clock className="w-3 h-3" /> In Progress
+            <Clock className="w-3 h-3" /> In progress
           </Badge>
         ) : passed ? (
           <Badge variant="success" className="gap-1">
@@ -233,7 +233,7 @@ const SkillProfilePanel = () => {
           <div>
             <h2 className="text-lg font-semibold text-foreground">Your trait profile</h2>
             <p className="text-xs text-muted-foreground">
-              Across {skills.total_assessments} assessment{skills.total_assessments === 1 ? "" : "s"} ·{" "}
+              Across {skills.total_assessments} test{skills.total_assessments === 1 ? "" : "s"} ·{" "}
               {Math.round(skills.avg_score)}% avg · {Math.round(skills.pass_rate)}% pass rate
             </p>
           </div>
@@ -298,8 +298,9 @@ export const MyApplicationsPage = () => {
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight text-foreground">My applications.</h1>
-        <p className="text-muted-foreground">
+        <p className="text-label tracking-label uppercase font-semibold text-muted-foreground">On record</p>
+        <h1 className="font-display font-extrabold text-h2 tracking-display leading-display text-foreground mt-1">My applications.</h1>
+        <p className="text-muted-foreground mt-2">
           Each application, with the test result behind it.
         </p>
       </div>

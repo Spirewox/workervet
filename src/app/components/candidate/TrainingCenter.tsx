@@ -107,16 +107,12 @@ export const TrainingCenterPage = () => {
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
-      <div className="flex items-center gap-3">
-        <div className="w-11 h-11 rounded-xl bg-accent flex items-center justify-center">
-          <GraduationCap className="w-6 h-6 text-primary" />
-        </div>
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground">Training centre.</h1>
-          <p className="text-muted-foreground">
-            Video courses to build up the traities where you fell short, then retake the assessment.
-          </p>
-        </div>
+      <div>
+        <p className="text-label tracking-label uppercase font-semibold text-muted-foreground">The way back</p>
+        <h1 className="font-display font-extrabold text-h2 tracking-display leading-display text-foreground mt-1">Training centre.</h1>
+        <p className="text-muted-foreground mt-2">
+          Video courses for the traits where you fell short, then retake the test.
+        </p>
       </div>
 
       {isLoading ? (
@@ -129,7 +125,7 @@ export const TrainingCenterPage = () => {
         <div className="text-left py-12 bg-white rounded-xl border border-dashed border-border">
           <GraduationCap className="w-12 h-12 text-muted-foreground mb-3" />
           <p className="text-muted-foreground mb-4">
-            Take an assessment first — we'll recommend training based on the traities you need to improve.
+            Take an assessment first — we'll recommend training based on the traits you need to improve.
           </p>
           <Button variant="outline" onClick={() => navigate("/dashboard")}>
             Go to Assessments

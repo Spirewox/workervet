@@ -23,3 +23,9 @@
     -webkit-font-smoothing: antialiased;
   }
 }
+
+/* The score ring (wv-ring in wv/product.css) reads its share from
+   --wv-ring; components set --result-ring so the value stays typed CSS. */
+.wv-ring.result-ring {
+  --wv-ring: var(--result-ring, 0);
+}

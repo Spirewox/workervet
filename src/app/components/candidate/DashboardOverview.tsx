@@ -1,4 +1,4 @@
-import { ArrowRight, Award, Briefcase, CheckCircle, GraduationCap, ChevronDown } from "lucide-react";
+import { ArrowRight, Briefcase, CheckCircle, GraduationCap, ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "../ui/card";
 import { useNavigate } from "react-router-dom";
@@ -64,19 +64,18 @@ const ScoreBreakdown = ({ skills }: { skills?: { skill_name: string; percentage:
   );
 };
 
-const StatTile = ({ label, value, sub, icon, tint }: {
-  label: string; value: React.ReactNode; sub: string; icon: React.ReactNode; tint: string;
+// Brand tile: a label, one number, one line of words. `plate` is the dark
+// tile for the number the page is about — at most one in a row.
+const StatTile = ({ label, value, sub, plate = false }: {
+  label: string; value: React.ReactNode; sub: string; plate?: boolean;
 }) => (
-  <Card className="border-border/80 shadow-sm hover:shadow-md transition-shadow">
-    <CardContent className="p-6">
-      <div className="flex items-start justify-between">
-        <p className="text-sm font-medium text-muted-foreground">{label}</p>
-        <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${tint}`}>{icon}</div>
-      </div>
-      <p className="text-3xl font-bold text-foreground mt-3 tracking-tight">{value}</p>
-      <p className="text-xs text-muted-foreground mt-1">{sub}</p>
-    </CardContent>
-  </Card>
+  <div className={plate
+    ? "rounded-card bg-plate text-plate-foreground p-6"
+    : "rounded-card bg-card p-6 shadow-resting"}>
+    <p className={`text-label tracking-label uppercase font-semibold ${plate ? "text-(--wv-carbon)" : "text-muted-foreground"}`}>{label}</p>
+    <p className="font-display font-extrabold text-4xl tracking-display mt-3">{value}</p>
+    <p className={`text-sm mt-1 ${plate ? "text-plate-foreground" : "text-muted-foreground"}`}>{sub}</p>
+  </div>
 );
 
 export const DashboardOverviewPage = () => {
@@ -103,29 +102,30 @@ export const DashboardOverviewPage = () => {
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight text-foreground">Dashboard</h1>
-        <p className="text-muted-foreground">Your tests, certificates and training.</p>
+        <p className="text-label tracking-label uppercase font-semibold text-muted-foreground">Your record</p>
+        <h1 className="font-display font-extrabold text-h2 tracking-display leading-display text-foreground mt-1">Dashboard.</h1>
+        <p className="text-muted-foreground mt-2">Your tests, certificates and training.</p>
     </div>
 
     {/* Stats */}
     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-      <StatTile label="Certificates earned" value={metric?.departments_verified ?? 0} sub="Departments verified" tint="bg-muted text-(--wv-status-passed)" icon={<Award className="h-5 w-5" />} />
-      <StatTile label="Tests passed" value={metric?.assessments_passed ?? 0} sub="On record" tint="bg-accent text-primary" icon={<CheckCircle className="h-5 w-5" />} />
-      <StatTile label="Tests to take" value={metric?.active_assessments ?? 0} sub="In your queue" tint="bg-muted text-(--wv-status-waiting)" icon={<Briefcase className="h-5 w-5" />} />
+      <StatTile label="Tests passed" value={metric?.assessments_passed ?? 0} sub="On record" plate />
+      <StatTile label="Certificates earned" value={metric?.departments_verified ?? 0} sub="Departments verified" />
+      <StatTile label="Tests to take" value={metric?.active_assessments ?? 0} sub="Waiting in your queue" />
     </div>
 
     {/* Departments Grid */}
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-semibold tracking-tight">Your tests.</h2>
+        <h2 className="font-display font-extrabold text-h3 tracking-display">Your tests.</h2>
       </div>
       
       {assessments?.length === 0 ? (
           <div className="text-left py-12 bg-white rounded-xl border border-dashed border-border">
             <Briefcase className="w-12 h-12 text-muted-foreground mb-3" />
-            <p className="text-muted-foreground mb-4">You have no pending assessments.</p>
+            <p className="text-muted-foreground mb-4">No tests waiting. Pick a job and the test comes with it.</p>
             <Button variant="outline" onClick={() => navigate("/dashboard/jobs")}>
-              Go to Job Board
+              View open jobs
             </Button>
           </div>
       ) : (
@@ -160,9 +160,9 @@ export const DashboardOverviewPage = () => {
                     ) : assessment?.result == "fail" ? (
                       <Badge variant="warning">Retake available</Badge>
                     ) : assessment?.status == "in_progress" ? (
-                      <Badge variant="outline">In Progress</Badge>
+                      <Badge variant="outline">In progress</Badge>
                     ) :  (
-                      <Badge variant="outline">Not Started</Badge>)
+                      <Badge variant="outline">Not started</Badge>)
                   }
                   </div>
 
