@@ -16,7 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "../ui/table";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "../brand/icons";
 
 const fmtDate = (d: Date) =>
   new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });

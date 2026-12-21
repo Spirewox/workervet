@@ -4,7 +4,7 @@ import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
 import { Badge } from './ui/badge';
 import { cn } from './ui/utils';
-import { ArrowRight, Clock, AlertTriangle } from 'lucide-react';
+import { ArrowRight, Clock, AlertTriangle } from "./brand/icons";
 import { useSkills } from '../hooks/useSettings';
 
 interface AssessmentRunnerProps {

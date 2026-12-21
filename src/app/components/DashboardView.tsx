@@ -16,19 +16,7 @@ import {
   CardFooter 
 } from './ui/card';
 import { cn } from './ui/utils';
-import { 
-  ShieldCheck, 
-  LayoutDashboard, 
-  Briefcase, 
-  User as UserIcon, 
-  LogOut, 
-  Award, 
-  CheckCircle, 
-  ArrowRight,
-  MapPin,
-  DollarSign,
-  Share2
-} from 'lucide-react';
+import { ShieldCheck, LayoutDashboard, Briefcase, UserIcon, LogOut, Award, CheckCircle, ArrowRight, MapPin, DollarSign, Share2 } from "./brand/icons";
 
 export const DashboardView: React.FC = () => {
   const { user, logout } = useAuth();

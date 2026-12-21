@@ -1,18 +1,12 @@
 import React from 'react';
 import { JobPosting } from '../types';
 import { Button } from './ui/button';
-import { 
-  X,
-  Linkedin,
-  Twitter,
-  Facebook,
-  Mail,
-  Copy
-} from 'lucide-react';
+import { X, Mail, Copy } from "./brand/icons";
+import { Linkedin, Twitter, Facebook } from "lucide-react";
 import { IJob } from '../interface/job.interface';
 
 export const ShareJobModal: React.FC<{ job: IJob; onClose: () => void }> = ({ job, onClose }) => {
-  const url = `${window.location.origin}${window.location.pathname}?jobId=${job._id}`;
+  const url = `${window.location.origin}/jobs/${job._id}`;
   const encodedUrl = encodeURIComponent(url);
   const text = `Check out this ${job.job_title} role at Workervet!`;
   const encodedText = encodeURIComponent(text);

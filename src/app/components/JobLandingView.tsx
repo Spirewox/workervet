@@ -6,15 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { ShareJobModal } from './ShareJobModal';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
-import { 
-  ShieldCheck,
-  ArrowRight,
-  MapPin,
-  DollarSign,
-  Clock,
-  Share2,
-  Loader2
-} from 'lucide-react';
+import { ShieldCheck, ArrowRight, MapPin, DollarSign, Clock, Share2, Loader2, FlatIcon, departmentIcon } from "./brand/icons";
 import { useJobs } from '../hooks/useJobs';
 import { Department } from '../interface/settings.interface';
 import { IJob } from '../interface/job.interface';
@@ -114,9 +106,7 @@ export const JobLandingView: React.FC = () => {
         {/* Header Section */}
         <div className="mb-10">
            <div className="flex items-center gap-3 mb-6">
-              <div className="w-12 h-12 rounded-xl bg-background border border-border flex items-center justify-center text-foreground font-bold text-lg">
-                  {(job.department as Department)?.department_name?.substring(0,2).toUpperCase()}
-              </div>
+              <FlatIcon name={departmentIcon((job.department as Department)?.department_name)} className="w-12 h-12" />
               <Badge variant="secondary" className="bg-muted text-foreground-secondary border-none px-3 py-1">{(job.department as Department)?.department_name}</Badge>
            </div>
            

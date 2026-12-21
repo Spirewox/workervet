@@ -37,7 +37,7 @@ import {
   SelectValue,
 } from "../ui/select";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { Plus, Pencil, Trash2 } from "lucide-react";
+import { Plus, Pencil, Trash2 } from "../brand/icons";
 
 const deptId = (d: string | Department | undefined) =>
   typeof d === "string" ? d : d?._id ?? "";

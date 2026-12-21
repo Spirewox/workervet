@@ -1,26 +1,7 @@
 // wv-ok-file words: "unlocked" identifiers below mirror the API contract's field name, not interface copy
 import { useMemo, useState, FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  ArrowLeft,
-  CheckCircle2,
-  Circle,
-  PlayCircle,
-  Clock,
-  FileText,
-  BookOpen,
-  Video,
-  Link as LinkIcon,
-  ListChecks,
-  Award,
-  XCircle,
-  ArrowRight,
-  Lock,
-  CreditCard,
-  ShieldCheck,
-  Download,
-  Printer,
-} from "lucide-react";
+import { ArrowLeft, CheckCircle2, Circle, PlayCircle, Clock, FileText, BookOpen, Video, LinkIcon, ListChecks, Award, XCircle, ArrowRight, Lock, CreditCard, ShieldCheck, Download, Printer } from "../brand/icons";
 import { toast } from "react-toastify";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
@@ -406,12 +387,12 @@ export const TrainingCourse = ({
               )}
               <div>
                 <p className={`font-semibold ${passed ? "text-(--wv-status-passed)" : "text-destructive"}`}>
-                  {passed ? "Passed — nicely done!" : "Not quite yet"} · {correctCount}/
+                  {passed ? "Passed." : "Not passed yet."} {correctCount}/
                   {course.quiz.length} correct
                 </p>
                 <p className="text-sm text-foreground-secondary mt-0.5">
                   {passed
-                    ? "You're ready — head back and retake the real assessment."
+                    ? "You are ready to retake the test."
                     : "Review the modules and try the quick assessment again."}
                 </p>
               </div>
@@ -463,7 +444,7 @@ export const TrainingCourse = ({
                   ) : (
                     <form onSubmit={submitHardCopy} className="space-y-3">
                       <p className="text-sm font-medium text-foreground">
-                        Ship a printed, framed certificate — {formatPrice(CERTIFICATE_HARDCOPY_FEE)}
+                        A printed, framed certificate, posted to you for {formatPrice(CERTIFICATE_HARDCOPY_FEE)}
                       </p>
                       <Input
                         placeholder="Full name"

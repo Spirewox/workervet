@@ -1,6 +1,6 @@
 // wv-ok-file words: "unlocked" below is the API contract's field name, not interface copy
 import { FormEvent, useState } from "react";
-import { Award, Download, CreditCard, Printer, CheckCircle2 } from "lucide-react";
+import { Award, Download, CreditCard, Printer, CheckCircle2 } from "../brand/icons";
 import { toast } from "react-toastify";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -104,7 +104,7 @@ export const CertificateAction = ({
         className="w-full bg-muted text-(--wv-status-passed) hover:bg-muted border border-border"
         onClick={download}
       >
-        <Download className="w-4 h-4 mr-2" /> Download Certificate
+        <Download className="w-4 h-4 mr-2" /> Download certificate
       </Button>
 
       <Dialog open={hcOpen} onOpenChange={setHcOpen}>

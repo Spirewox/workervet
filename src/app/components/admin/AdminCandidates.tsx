@@ -17,7 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from "../ui/table";
-import { Search, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, ChevronLeft, ChevronRight } from "../brand/icons";
 
 const PAGE_SIZE = 5;
 

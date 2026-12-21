@@ -1,14 +1,11 @@
 // wv-ok-file words: "unlocked" identifiers below mirror the API contract's field name, not interface copy
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  GraduationCap,
-  BookOpen,
-  CheckCircle2,
-  Sparkles,
-  PlayCircle,
-  Lock,
-} from "lucide-react";
+import { CheckCircle2, FlatIcon, Lock, PlayCircle, traitIcon } from "../brand/icons";
+import { DataTable } from "../brand/DataTable";
+import { EmptyState } from "../brand/EmptyState";
+import { PageHead } from "../brand/PageHead";
+import { ViewToggle, useViewMode } from "../brand/ViewToggle";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { Progress } from "../ui/progress";
@@ -33,51 +30,42 @@ const TrainingCard = ({
   const course = getTrainingCourse(skill.skill_name);
 
   return (
-    <div className="bg-white rounded-xl border border-border p-6 flex flex-col">
-      <div className="flex items-center gap-3">
-        <div className="w-11 h-11 rounded-lg bg-muted flex items-center justify-center shrink-0">
-          <BookOpen className="w-5 h-5 text-primary" />
-        </div>
-        <div className="min-w-0">
-          <h3 className="font-semibold text-foreground leading-snug">{course.title}</h3>
-          <p className="text-xs text-muted-foreground mt-0.5">Below the {PASS_THRESHOLD}% pass mark</p>
-        </div>
+    <article className="wv-course">
+      {/* The cover: paper, with the trait's own icon */}
+      <div className="wv-plate wv-plate--bond-paper h-28 flex items-center justify-between px-6">
+        <p className="text-label tracking-label uppercase font-semibold text-foreground-secondary">{skill.skill_name}</p>
+        <FlatIcon name={traitIcon(skill.skill_name)} className="w-16 h-16" />
       </div>
-
-      <p className="text-sm text-foreground-secondary mt-4 leading-relaxed flex-1">{course.description}</p>
-
-      <div className="mt-4">
-        <div className="flex items-center justify-between text-xs mb-1.5">
-          <span className="font-medium text-muted-foreground">Your score</span>
-          <span className="font-bold text-foreground tabular-nums">{pct}%</span>
+      <div className="wv-course__body">
+        <h3 className="wv-course__title">{course.title}</h3>
+        <p className="text-sm text-foreground-secondary leading-relaxed">{course.description}</p>
+        <div>
+          <div className="flex items-center justify-between text-sm mb-1.5">
+            <span className="text-muted-foreground">Your score, against a pass mark of {PASS_THRESHOLD}%</span>
+            <span className="font-semibold text-foreground tabular-nums">{pct}%</span>
+          </div>
+          <Progress value={pct} className="h-1.5" />
         </div>
-        <Progress value={pct} className="h-1.5" />
-      </div>
-
-      <div className="flex items-center justify-between gap-2 flex-wrap mt-3">
-        <div className="flex items-center gap-3 text-[11px] text-muted-foreground font-medium">
-          <span className="flex items-center gap-1">
-            <PlayCircle className="w-3.5 h-3.5" /> {course.modules.length} modules
+        <div className="flex items-center justify-between gap-2 flex-wrap text-sm text-muted-foreground">
+          <span className="flex items-center gap-1.5">
+            <PlayCircle className="w-4 h-4" /> {course.modules.length} modules, {course.quiz.length}-question quiz
           </span>
-          <span>{course.quiz.length}-question quiz</span>
+          <CourseStanding unlocked={unlocked} />
         </div>
-        {unlocked ? (
-          <Badge variant="success" className="gap-1">
-            <CheckCircle2 className="w-3 h-3" /> Purchased
-          </Badge>
-        ) : (
-          <Badge variant="outline" className="gap-1">
-            <Lock className="w-3 h-3" /> {formatPrice()}
-          </Badge>
-        )}
+        <Button variant="outline" className="w-full mt-auto" onClick={onStart}>
+          {unlocked ? "Continue training" : `Buy this course · ${formatPrice()}`}
+        </Button>
       </div>
-
-      <Button variant="outline" className="w-full mt-5" onClick={onStart}>
-        {unlocked ? "Continue training" : `Buy this course · ${formatPrice()}`}
-      </Button>
-    </div>
+    </article>
   );
 };
+
+const CourseStanding = ({ unlocked }: { unlocked: boolean }) =>
+  unlocked ? (
+    <Badge variant="outline" className="gap-1"><CheckCircle2 className="w-3 h-3" /> Purchased</Badge>
+  ) : (
+    <Badge variant="outline" className="gap-1"><Lock className="w-3 h-3" /> {formatPrice()}</Badge>
+  );
 
 export const TrainingCenterPage = () => {
   const { user } = useAuth();
@@ -85,6 +73,7 @@ export const TrainingCenterPage = () => {
   const { data: skills, isLoading } = useCandidateSkills(user?._id ?? "");
   const { data: access } = useTrainingAccess();
   const [activeSkill, setActiveSkill] = useState<string | null>(null);
+  const [view, setView] = useViewMode("training");
 
   const isUnlocked = (skillName: string) => !!access?.unlocked?.includes(skillName);
 
@@ -98,13 +87,9 @@ export const TrainingCenterPage = () => {
 
   return (
     <div className="space-y-6">
-      <div>
-        <p className="text-label tracking-label uppercase font-semibold text-muted-foreground">The way back</p>
-        <h1 className="font-display font-extrabold text-h2 tracking-display leading-display text-foreground mt-1">Training centre.</h1>
-        <p className="text-muted-foreground mt-2">
-          Video courses for the traits where you fell short, then retake the test.
-        </p>
-      </div>
+      <PageHead icon="course" label="The way back" title="Training centre.">
+        Video courses for the traits where you fell short, then retake the test.
+      </PageHead>
 
       {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -113,30 +98,49 @@ export const TrainingCenterPage = () => {
           ))}
         </div>
       ) : scored.length === 0 ? (
-        <div className="text-left py-12 bg-white rounded-xl border border-dashed border-border">
-          <GraduationCap className="w-12 h-12 text-muted-foreground mb-3" />
-          <p className="text-muted-foreground mb-4">
-            Take an assessment first — we'll recommend training based on the traits you need to improve.
-          </p>
-          <Button variant="outline" onClick={() => navigate("/dashboard")}>
-            Go to Assessments
-          </Button>
-        </div>
+        <EmptyState figure="test" title="Take a test first."
+          action={<Button variant="outline" onClick={() => navigate("/dashboard/jobs")}>View open jobs</Button>}>
+          Your result shows which traits to work on, and the courses for them appear here.
+        </EmptyState>
       ) : weak.length === 0 ? (
-        <div className="text-left py-12 bg-white rounded-xl border border-dashed border-border bg-muted/30">
-          <Sparkles className="w-12 h-12 text-(--wv-status-passed) mb-3" />
-          <p className="text-foreground-secondary font-medium mb-1">Every trait is above the pass mark.</p>
-          <p className="text-muted-foreground text-sm">Nice work — no training needed right now.</p>
-        </div>
+        <EmptyState figure="certified" title="Every trait is above the pass mark.">
+          There is no course to take. New ones appear here if a later test falls short.
+        </EmptyState>
       ) : (
         <>
-          <div className="rounded-control bg-muted border border-border px-4 py-3 text-sm text-foreground-secondary">
-            You have <span className="font-semibold">{weak.length}</span> trait
-            {weak.length === 1 ? "" : "s"} below the {PASS_THRESHOLD}% pass mark. Work through the
-            courses below before your retake.
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-foreground-secondary">
+              <span className="font-semibold text-foreground">{weak.length}</span> trait{weak.length === 1 ? "" : "s"} below
+              the {PASS_THRESHOLD}% pass mark. Work through these before your retake.
+            </p>
+            <ViewToggle view={view} onChange={setView} />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {view === "table" ? (
+            <DataTable
+              label="Courses for you"
+              rows={weak}
+              rowKey={(k) => k.skill_id}
+              columns={[
+                { key: "course", head: "Course", cell: (k) => (
+                  <div className="flex items-center gap-3">
+                    <FlatIcon name={traitIcon(k.skill_name)} className="w-10 h-10" />
+                    <span className="font-semibold text-foreground">{getTrainingCourse(k.skill_name).title}</span>
+                  </div>
+                ) },
+                { key: "trait", head: "Trait", cell: (k) => k.skill_name },
+                { key: "score", head: "Your score", num: true, cell: (k) => `${k.percentage ?? 0}%` },
+                { key: "modules", head: "Modules", num: true, cell: (k) => getTrainingCourse(k.skill_name).modules.length },
+                { key: "standing", head: "Standing", cell: (k) => <CourseStanding unlocked={isUnlocked(k.skill_name)} /> },
+                { key: "open", head: "Actions", actions: true, cell: (k) => (
+                  <Button size="sm" variant="outline" onClick={() => setActiveSkill(k.skill_name)}>
+                    {isUnlocked(k.skill_name) ? "Continue" : "Buy this course"}
+                  </Button>
+                ) },
+              ]}
+            />
+          ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
             {weak.map((skill) => (
               <TrainingCard
                 key={skill.skill_id}
@@ -146,14 +150,13 @@ export const TrainingCenterPage = () => {
               />
             ))}
           </div>
+          )}
         </>
       )}
 
       {strong.length > 0 && (
-        <div className="bg-white rounded-xl border border-border p-6">
-          <h2 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-(--wv-status-passed)" /> Your strengths
-          </h2>
+        <div className="rounded-card bg-card shadow-resting p-6">
+          <h2 className="font-display font-extrabold text-h4 tracking-display mb-3">Above the pass mark.</h2>
           <div className="flex flex-wrap gap-2">
             {strong.map((s) => (
               <Badge key={s.skill_id} variant="success" className="gap-1">

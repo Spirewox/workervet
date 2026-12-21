@@ -31,7 +31,7 @@ import {
   SelectValue,
 } from "../ui/select";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { Plus, Pencil, Trash2, Check, X } from "lucide-react";
+import { Plus, Pencil, Trash2, Check, X } from "../brand/icons";
 
 const skillId = (s: Question["skill_category"]) =>
   typeof s === "string" ? s : s?._id ?? "";

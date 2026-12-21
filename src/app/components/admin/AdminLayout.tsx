@@ -3,7 +3,7 @@ import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { Logo } from '../Logo';
 import { Button } from "../ui/button";
-import { LayoutDashboard, Users, Briefcase, ListChecks, Settings, LogOut, ShieldCheck, UserIcon } from "lucide-react";
+import { LayoutDashboard, Users, Briefcase, ListChecks, Settings, LogOut, ShieldCheck, UserIcon } from "../brand/icons";
 import { cn } from "../../lib/utils";
 
 const NAV = [

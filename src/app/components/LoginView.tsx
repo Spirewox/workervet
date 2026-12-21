@@ -14,7 +14,7 @@ import {
   CardDescription,
   CardContent,
 } from './ui/card';
-import { ShieldCheck, ChevronLeft, Briefcase, Loader2, UserPlus } from 'lucide-react';
+import { ShieldCheck, ChevronLeft, Briefcase, Loader2, UserPlus } from "./brand/icons";
 import { axiosPost } from '../lib/api';
 import { toast } from 'sonner';
 import { IJob } from '../interface/job.interface';

@@ -15,7 +15,7 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Switch } from "../ui/switch";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "../brand/icons";
 
 type Entity = { _id: string; is_active: boolean } & Record<string, unknown>;
 

@@ -1,16 +1,8 @@
-import {
-  Briefcase,
-  MapPin,
-  ArrowRight,
-  FileText,
-  CheckCircle,
-  XCircle,
-  Clock,
-  BarChart3,
-  ChevronDown,
-  RotateCcw,
-  GraduationCap,
-} from "lucide-react";
+import { MapPin, ArrowRight, CheckCircle, XCircle, Clock, ChevronDown, RotateCcw, GraduationCap, FlatIcon, departmentIcon } from "../brand/icons";
+import { DataTable } from "../brand/DataTable";
+import { EmptyState } from "../brand/EmptyState";
+import { PageHead } from "../brand/PageHead";
+import { ViewToggle, useViewMode } from "../brand/ViewToggle";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
@@ -238,17 +230,16 @@ const SkillProfilePanel = () => {
     <div className="bg-white rounded-xl border border-border p-6">
       <button
         className="w-full flex items-center justify-between text-left"
+        aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-accent flex items-center justify-center">
-            <BarChart3 className="w-5 h-5 text-primary" />
-          </div>
+          <FlatIcon name="results" className="w-10 h-10" />
           <div>
             <h2 className="text-lg font-semibold text-foreground">Your trait profile</h2>
             <p className="text-xs text-muted-foreground">
               Across {skills.total_assessments} test{skills.total_assessments === 1 ? "" : "s"} ·{" "}
-              {Math.round(skills.avg_score)}% avg · {Math.round(skills.pass_rate)}% pass rate
+              Average score {Math.round(skills.avg_score)}%, pass rate {Math.round(skills.pass_rate)}%
             </p>
           </div>
         </div>
@@ -259,18 +250,17 @@ const SkillProfilePanel = () => {
         <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
           {skills.skills.map((skill) => {
             const pct = skill.percentage ?? 0;
-            const tone = scoreTone(pct);
             return (
               <div key={skill.skill_id} className="space-y-1.5">
                 <div className="flex items-center justify-between text-sm">
                   <span className="font-medium text-foreground-secondary">{skill.skill_name}</span>
                   {skill.percentage != null ? (
-                    <span className={`font-semibold ${tone.text}`}>{pct}%</span>
+                    <span className="font-semibold text-foreground tabular-nums">{pct}%</span>
                   ) : (
                     <span className="text-xs text-muted-foreground">{skill.message || "No data"}</span>
                   )}
                 </div>
-                {skill.percentage != null && <Progress value={pct} className={tone.bar} />}
+                {skill.percentage != null && <Progress value={pct} className="h-1.5" />}
               </div>
             );
           })}
@@ -285,9 +275,11 @@ export const MyApplicationsPage = () => {
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState<ApplicationStatus | "all">("all");
+  const [view, setView] = useViewMode("applications");
+  const [openRow, setOpenRow] = useState<string | null>(null);
   const limit = 12;
 
-  const { data, isLoading, isError } = useMyApplications(!!user?._id, { page, limit });
+  const { data, isLoading, isError, refetch } = useMyApplications(!!user?._id, { page, limit });
   const { data: assessments } = useCandidateAssessmentList(!!user?._id);
 
   const applications = data?.data ?? [];
@@ -316,13 +308,9 @@ export const MyApplicationsPage = () => {
 
   return (
     <div className="space-y-6">
-      <div>
-        <p className="text-label tracking-label uppercase font-semibold text-muted-foreground">On record</p>
-        <h1 className="font-display font-extrabold text-h2 tracking-display leading-display text-foreground mt-1">My applications.</h1>
-        <p className="text-muted-foreground mt-2">
-          Each application, with the test result behind it.
-        </p>
-      </div>
+      <PageHead icon="document" label="On record" title="My applications.">
+        Each application, with the test result behind it.
+      </PageHead>
 
       <SkillProfilePanel />
 
@@ -338,6 +326,9 @@ export const MyApplicationsPage = () => {
                 {STATUS_META[k].label}
               </button>
             ))}
+          <div className="wv-toolbar__end">
+            <ViewToggle view={view} onChange={setView} />
+          </div>
         </div>
       )}
 
@@ -348,26 +339,76 @@ export const MyApplicationsPage = () => {
           ))}
         </div>
       ) : isError ? (
-        <div className="text-left py-12 bg-white rounded-xl border border-dashed border-border">
-          <FileText className="w-12 h-12 text-muted-foreground mb-3" />
-          <p className="text-muted-foreground">We couldn't load your applications right now.</p>
-        </div>
+        <EmptyState figure="searching" title="Your applications did not load."
+          action={<Button variant="outline" onClick={() => refetch()}>Try again</Button>}>
+          They are still on record. Check your connection and try again.
+        </EmptyState>
       ) : applications.length === 0 ? (
-        <div className="text-left py-12 bg-white rounded-xl border border-dashed border-border">
-          <Briefcase className="w-12 h-12 text-muted-foreground mb-3" />
-          <p className="text-muted-foreground mb-4">You haven't applied to any jobs yet.</p>
-          <Button variant="outline" onClick={() => navigate("/dashboard/jobs")}>
-            View open jobs
-          </Button>
-        </div>
+        <EmptyState figure="jobs" title="No applications yet."
+          action={<Button variant="outline" onClick={() => navigate("/dashboard/jobs")}>View open jobs</Button>}>
+          Apply for a job and it is kept here, with your test result beside it.
+        </EmptyState>
       ) : (
         <>
-          {shown.length === 0 && (
-            <div className="border border-dashed border-border rounded-control bg-white p-8">
-              <p className="font-semibold text-foreground">Nothing with that standing.</p>
-              <p className="text-sm text-muted-foreground mt-1">Pick another filter to see the rest.</p>
-            </div>
-          )}
+          {shown.length === 0 ? (
+            <EmptyState figure="searching" title="Nothing with that standing."
+              action={<Button variant="outline" onClick={() => setStatusFilter("all")}>Show all applications</Button>} />
+          ) : view === "table" ? (
+            <DataTable
+              label="My applications"
+              rows={shown}
+              rowKey={(a) => a._id}
+              columns={[
+                { key: "job", head: "Job", cell: (a) => {
+                  const dept = (a.job?.department as Department | undefined)?.department_name;
+                  return (
+                    <div className="flex items-center gap-3">
+                      <FlatIcon name={departmentIcon(dept)} className="w-10 h-10" />
+                      <div>
+                        <p className="font-semibold text-foreground">{a.job?.job_title || "Job"}</p>
+                        <p className="text-sm text-muted-foreground">{[dept, a.job?.location].filter(Boolean).join(", ")}</p>
+                      </div>
+                    </div>
+                  );
+                } },
+                { key: "standing", head: "Standing", cell: (a) => {
+                  const m = STATUS_META[a.status] ?? STATUS_META.pending;
+                  return <Badge variant={m.variant}>{m.label}</Badge>;
+                } },
+                { key: "result", head: "Test", cell: (a) => {
+                  const r = resolveResult(a);
+                  if (!r?.submitted_at) return <span className="text-muted-foreground">{r?.status === "in_progress" ? "In progress" : "Not taken"}</span>;
+                  return r.result === "pass"
+                    ? <Badge variant="success" className="gap-1"><CheckCircle className="w-3 h-3" /> Passed</Badge>
+                    : <Badge variant="destructive" className="gap-1"><XCircle className="w-3 h-3" /> Not passed</Badge>;
+                } },
+                { key: "score", head: "Score", num: true, cell: (a) => {
+                  const r = resolveResult(a);
+                  return r?.submitted_at ? `${r.percentage ?? 0}%` : "—";
+                } },
+                { key: "applied", head: "Applied", cell: (a) => <span className="text-muted-foreground whitespace-nowrap">{formatDate(a.createdAt) || "—"}</span> },
+                { key: "more", head: "Actions", actions: true, cell: (a) => (
+                  <Button size="sm" variant="outline" aria-expanded={openRow === a._id}
+                    onClick={() => setOpenRow((o) => (o === a._id ? null : a._id))}>
+                    {openRow === a._id ? "Close" : "View record"}
+                    <ChevronDown className={`w-4 h-4 transition-transform ${openRow === a._id ? "rotate-180" : ""}`} />
+                  </Button>
+                ) },
+              ]}
+              expanded={(a) => openRow === a._id && (
+                <div className="grid gap-6 md:grid-cols-[1fr_260px] animate-in fade-in slide-in-from-top-2 duration-200">
+                  <ResultBreakdown result={resolveResult(a)} departmentId={departmentId(a.job?.department)} />
+                  <CardActions
+                    result={resolveResult(a)}
+                    departmentId={departmentId(a.job?.department)}
+                    courseTitle={(a.job?.department as Department | undefined)?.department_name}
+                    jobId={a.job?._id}
+                  />
+                </div>
+              )}
+              foot={<span>{shown.length} application{shown.length === 1 ? "" : "s"} shown</span>}
+            />
+          ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
             {shown.map((application) => {
               const job = application.job;
@@ -383,9 +424,7 @@ export const MyApplicationsPage = () => {
                 >
                   {/* Job */}
                   <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 rounded-control bg-accent text-primary flex items-center justify-center font-bold text-sm shrink-0">
-                      {department?.department_name?.substring(0, 2).toUpperCase() || "JB"}
-                    </div>
+                    <FlatIcon name={departmentIcon(department?.department_name)} className="w-10 h-10" />
                     <div className="min-w-0 flex-1">
                       <h3 className="font-semibold text-foreground leading-snug line-clamp-2">
                         {job?.job_title || "Job"}
@@ -421,6 +460,7 @@ export const MyApplicationsPage = () => {
               );
             })}
           </div>
+          )}
 
           {totalPages > 1 && (
             <Pagination className="mt-6">

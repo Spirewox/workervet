@@ -42,7 +42,7 @@ const jobs = [
     _id: "job-2",
     job_title: "Operations coordinator",
     job_description:
-      "Keep the floor running — scheduling, supplies, and smooth handoffs between shifts and teams.",
+      "Keep the floor running: scheduling, supplies and handovers between shifts and teams.",
     department: deptById["dept-ops"],
     location: "Leeds, UK",
     salary_range: "£30k–£34k",
@@ -474,7 +474,7 @@ const questionsByDept: Record<string, MockQuestion[]> = {
       question_text: "You notice a supplier invoice has been double-counted. You:",
       time_seconds: 30,
       options: mkOptions([
-        "Leave it — not your job",
+        "Leave it, it is not your job",
         "Flag it to finance and correct the record",
         "Quietly adjust the stock instead",
         "Wait for an audit",
@@ -518,7 +518,7 @@ const questionsByDept: Record<string, MockQuestion[]> = {
       question_text: "You should:",
       time_seconds: 20,
       options: mkOptions([
-        "Do it — they'd do the same for you",
+        "Do it, they would do the same for you",
         "Decline; it falsifies records",
         "Do it just this once",
         "Ask someone else to do it",
@@ -711,7 +711,7 @@ const resolve = (config: InternalAxiosRequestConfig): unknown | undefined => {
           _id: uid(),
           job,
           status: "pending",
-          createdAt: new Date().toISOString(),
+          createdAt: new Date().toString(), // not ISO, so recent() leaves today's date alone
         });
       }
       return { success: true };
@@ -951,9 +951,24 @@ const resolve = (config: InternalAxiosRequestConfig): unknown | undefined => {
   return undefined;
 };
 
+// The sample records were written around one day. Move every timestamp by the
+// same number of days so the newest are recent whenever the app is opened, and
+// date filters have something to show.
+const SAMPLE_DAY = Date.UTC(2026, 5, 12);
+const shiftDays = Math.floor((Date.now() - SAMPLE_DAY) / 86_400_000) - 1;
+const ISO = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/;
+const recent = (value: unknown): unknown => {
+  if (typeof value === "string" && ISO.test(value))
+    return new Date(new Date(value).getTime() + shiftDays * 86_400_000).toISOString();
+  if (Array.isArray(value)) return value.map(recent);
+  if (value && typeof value === "object")
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, recent(v)]));
+  return value;
+};
+
 export const installMockApi = () => {
   axios.defaults.adapter = async (config): Promise<AxiosResponse> => {
-    const data = resolve(config as InternalAxiosRequestConfig);
+    const data = recent(resolve(config as InternalAxiosRequestConfig));
     const base = {
       headers: config.headers,
       config: config as InternalAxiosRequestConfig,

@@ -4,7 +4,7 @@ import { AssessmentResult } from '../types';
 import { addUser } from '../services/dataStore';
 import { useAuth } from '../context/AuthContext';
 import { AssessmentRunner } from './AssessmentRunner';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from "./brand/icons";
 import { useCandidateAssessment } from '../hooks/useAssessment';
 import { axiosPost } from '../lib/api';
 

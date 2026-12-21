@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { AssessmentResult } from '../types';
 import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
-import { Inbox, XCircle, ArrowRight } from 'lucide-react';
+import { Inbox, XCircle, ArrowRight } from "./brand/icons";
 
 // The brand's test-result pattern: passed gets the navy plate, "Passed.",
 // the score in a ring and one primary action; not passed gets the red mark,

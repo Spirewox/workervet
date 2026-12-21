@@ -15,7 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from "../ui/table";
-import { Users, ClipboardCheck, TrendingUp, TrendingDown, Briefcase } from "lucide-react";
+import { Users, ClipboardCheck, TrendingUp, TrendingDown, Briefcase } from "../brand/icons";
 
 const fmtDate = (d: Date | null) =>
   d

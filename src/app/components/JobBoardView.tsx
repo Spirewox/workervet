@@ -1,17 +1,14 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { JobPosting } from '../types';
+import { IJob } from '../interface/job.interface';
 import { getJobPostings } from '../services/dataStore';
 import { ShareJobModal } from './ShareJobModal';
-import { 
-  ShieldCheck, 
-  Lock, 
-  Sparkles, 
-  Search, 
-  MapPin, 
-  DollarSign, 
-  Share2 
-} from 'lucide-react';
+import { FlatIcon, Lock, MapPin, Search, Share2, departmentIcon } from "./brand/icons";
+import { DataTable } from "./brand/DataTable";
+import { EmptyState } from "./brand/EmptyState";
+import { ViewToggle, useViewMode } from "./brand/ViewToggle";
+import { Button } from "./ui/button";
+import hired from "../assets/illustration/hired.webp";
 import { useJobs } from '../hooks/useJobs';
 import { useDepartments } from '../hooks/useSettings';
 import { Department } from '../interface/settings.interface';
@@ -23,10 +20,13 @@ export const JobBoardView: React.FC = () => {
   const limit = 20
   const [searchTerm, setSearchTerm] = useState('');
   const [department, setDepartment] = useState('');
-  const [jobToShare, setJobToShare] = useState<JobPosting | null>(null);
+  const [jobToShare, setJobToShare] = useState<IJob | null>(null);
   
   const {data : jobs, isLoading : jobsLoading} = useJobs(true,{page, limit, search : searchTerm, department: department || undefined})
   const { data: departments } = useDepartments();
+  const [view, setView] = useViewMode('open-jobs');
+  const hasFilters = searchTerm !== '' || department !== '';
+  const clearFilters = () => { setSearchTerm(''); setDepartment(''); setPage(1); };
   const handleSelectJob = (id: string) => {
     navigate(`/jobs/${id}`);
   };
@@ -51,11 +51,9 @@ export const JobBoardView: React.FC = () => {
       </nav>
 
       {/* Hero Section - Framer Style */}
-      <div className="pt-32 pb-16 px-6 max-w-7xl mx-auto text-left">
-         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-background border border-border text-[11px] font-medium text-foreground-secondary mb-8 uppercase tracking-wider">
-            <Sparkles className="w-3 h-3 text-primary" />
-            <span>Character, on record</span>
-         </div>
+      <div className="pt-28 pb-14 px-6 max-w-7xl mx-auto text-left grid gap-10 lg:grid-cols-[1fr_440px] lg:items-stretch">
+        <div className="lg:py-8">
+         <p className="text-label tracking-label uppercase font-semibold text-muted-foreground mb-4">Character, on record</p>
          
          <h1 className="font-display font-extrabold text-h1 md:text-hero tracking-display leading-display text-foreground mb-6 delay-100">
             Hire for character,<br />
@@ -93,71 +91,86 @@ export const JobBoardView: React.FC = () => {
                  </button>
              ))}
          </div>
+        </div>
+        <div className="hidden lg:flex items-end justify-center rounded-card bg-(--wv-carbon) overflow-hidden px-6 pt-8">
+          <img src={hired} alt="" className="w-[135%] max-w-none" />
+        </div>
       </div>
 
       {/* Job Grid */}
-      <main className="max-w-7xl mx-auto px-6 pb-24">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {jobs?.data?.length === 0 ? (
-            <div className="col-span-full py-24 text-left">
-               <div className="w-12 h-12 bg-background rounded-full flex items-center justify-center mb-4 text-muted-foreground">
-                  <Search className="w-5 h-5" />
-               </div>
-               <p className="text-muted-foreground font-medium">No roles found matching "{searchTerm}"</p>
-               <button 
-                 onClick={() => setSearchTerm('')} 
-                 className="mt-2 text-sm text-primary hover:text-primary font-medium"
-               >
-                 Clear filters
-               </button>
-            </div>
-          ) : (
-            jobs?.data?.map((job) => (
-              <div 
-                key={job?._id} 
-                className="group bg-card rounded-card border border-border p-6 hover:border-border hover:shadow-raised transition-all duration-300 cursor-pointer flex flex-col items-start relative overflow-hidden"
-                onClick={() => handleSelectJob(job._id)}
-              >
-                <div className="flex justify-between items-start w-full mb-4">
-                  <div className="flex items-center gap-3">
-                     <div className="w-10 h-10 rounded-lg bg-accent flex items-center justify-center text-primary font-bold text-sm border border-border">
-                       {(job.department as Department).department_name.substring(0,2).toUpperCase()}
-                     </div>
-                     <div>
-                       <h3 className="font-semibold text-foreground leading-tight group-hover:text-primary transition-colors">
-                         {job.job_title}
-                       </h3>
-                       <p className="text-xs text-muted-foreground mt-0.5">{(job.department as Department).department_name}</p>
-                     </div>
+      <main className="max-w-7xl mx-auto px-6 pb-24 space-y-6">
+        {!!jobs?.data?.length && (
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-display font-extrabold text-h3 tracking-display">Open jobs.</h2>
+            <ViewToggle view={view} onChange={setView} />
+          </div>
+        )}
+        {jobsLoading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-52 rounded-card bg-muted animate-pulse" />)}
+          </div>
+        ) : !jobs?.data?.length ? (
+          <EmptyState
+            figure={hasFilters ? "searching" : "jobs"}
+            title={hasFilters ? "No jobs match." : "No open jobs today."}
+            action={hasFilters && <Button variant="outline" onClick={clearFilters}>Clear filters</Button>}
+          >
+            {hasFilters ? "Try another word or department." : "New roles are posted here."}
+          </EmptyState>
+        ) : view === "table" ? (
+          <DataTable
+            label="Open jobs"
+            rows={jobs.data}
+            rowKey={(j) => j._id!}
+            columns={[
+              { key: "job", head: "Job", cell: (j) => (
+                <div className="flex items-center gap-3">
+                  <FlatIcon name={departmentIcon((j.department as Department).department_name)} className="w-10 h-10" />
+                  <span className="font-semibold text-foreground">{j.job_title}</span>
+                </div>
+              ) },
+              { key: "department", head: "Department", cell: (j) => (j.department as Department).department_name },
+              { key: "location", head: "Location", cell: (j) => j.location || "—" },
+              { key: "salary", head: "Salary", cell: (j) => <span className="whitespace-nowrap tabular-nums">{j.salary_range || "—"}</span> },
+              { key: "actions", head: "Actions", actions: true, cell: (j) => (
+                <>
+                  <Button size="sm" variant="outline" onClick={() => handleSelectJob(j._id!)}>View job</Button>
+                  <Button size="icon" variant="outline" className="size-9" aria-label={`Share ${j.job_title}`} onClick={() => setJobToShare(j)}>
+                    <Share2 className="w-4 h-4" />
+                  </Button>
+                </>
+              ) },
+            ]}
+          />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {jobs.data.map((job) => {
+              const dept = (job.department as Department).department_name;
+              return (
+                <article key={job._id} className="rounded-card bg-card p-6 shadow-resting hover:shadow-raised transition-shadow flex flex-col">
+                  <div className="flex items-start gap-3">
+                    <FlatIcon name={departmentIcon(dept)} className="w-10 h-10" />
+                    <div className="min-w-0">
+                      <h3 className="font-semibold text-foreground leading-tight">{job.job_title}</h3>
+                      <p className="text-sm text-muted-foreground mt-1">{dept}</p>
+                    </div>
                   </div>
-                </div>
-
-                <p className="text-sm text-muted-foreground line-clamp-2 leading-relaxed mb-6 flex-1">
-                  {job.job_description}
-                </p>
-
-                <div className="w-full flex items-center justify-between pt-4 border-t border-border mt-auto">
-                   <div className="flex items-center gap-3 text-xs font-medium text-muted-foreground">
-                      <span className="flex items-center gap-1">
-                        <MapPin className="w-3 h-3" /> {job.location}
-                      </span>
-                      {job.salary_range && (
-                        <span className="flex items-center gap-1">
-                          {job.salary_range}
-                        </span>
-                      )}
-                   </div>
-                   <button 
-                      onClick={(e) => { e.stopPropagation(); setJobToShare(job); }}
-                      className="text-muted-foreground hover:text-foreground-secondary transition-colors"
-                   >
-                     <Share2 className="w-4 h-4" />
-                   </button>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
+                  <p className="text-sm text-foreground-secondary line-clamp-2 leading-relaxed mt-4">{job.job_description}</p>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground mt-4 mb-5">
+                    {job.location && <span className="flex items-center gap-1.5"><MapPin className="w-4 h-4" /> {job.location}</span>}
+                    {job.salary_range && <span className="tabular-nums">{job.salary_range}</span>}
+                  </div>
+                  <div className="mt-auto border-t border-border pt-4 flex gap-2">
+                    <Button variant="outline" className="flex-1" onClick={() => handleSelectJob(job._id!)}>View job</Button>
+                    <Button variant="outline" size="icon" aria-label={`Share ${job.job_title}`} onClick={() => setJobToShare(job)}>
+                      <Share2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
       </main>
 
       {/* Minimal Footer */}
