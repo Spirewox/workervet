@@ -58,7 +58,7 @@ export const CertificateAction = ({ assessmentId, testName, traits, className, s
 
   const buy = () =>
     purchase.mutate(assessmentId, {
-      onSuccess: () => toast.success("Certificate issued"),
+      onSuccess: () => toast.success("Your certificate is ready."),
       onError: (e) => toast.error(e instanceof Error ? e.message : "The payment did not go through. Try again."),
     });
 

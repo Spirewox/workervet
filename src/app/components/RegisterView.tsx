@@ -87,7 +87,7 @@ export const RegisterView: React.FC = () => {
     }
 
     if (!cvFile) {
-      toast.error('Please upload your CV to proceed.');
+      toast.error("Add your CV to go on.");
       return;
     }
 

@@ -10,7 +10,7 @@ import { ResultView } from './components/ResultView';
 import { DashboardView } from './components/DashboardView';
 import { AssessmentView } from './components/AssessmentView';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import { ToastContainer } from 'react-toastify';
+import { Toasts } from './components/brand/Toasts';
 import { DashboardLayout } from './components/candidate/DashboardLayout';
 import { DashboardOverviewPage } from './components/candidate/DashboardOverview';
 import { JobBoardPage } from './components/candidate/JobBoardPage';
@@ -135,7 +135,7 @@ export default function App() {
   return (
     <BrowserRouter>
     <AuthProvider>
-      <ToastContainer position="bottom-right" />
+      <Toasts />
         <AppContent />
     </AuthProvider>
     </BrowserRouter>

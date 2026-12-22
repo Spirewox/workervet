@@ -101,20 +101,20 @@ export const AdminJobsPage = () => {
 
   const submit = async () => {
     if (!form.job_title.trim()) {
-      toast.error("Job title is required");
+      toast.error("Give the job a title.");
       return;
     }
     try {
       if (editing?._id) {
         await updateJob.mutateAsync({ id: editing._id, data: form });
-        toast.success("Job updated");
+        toast.success("Job saved.");
       } else {
         await createJob.mutateAsync(form);
-        toast.success("Job created");
+        toast.success("Job posted.");
       }
       setDialogOpen(false);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Something went wrong");
+      toast.error(e instanceof Error ? e.message : "The job was not saved. Try again.");
     }
   };
 
@@ -122,10 +122,10 @@ export const AdminJobsPage = () => {
     if (!toDelete?._id) return;
     try {
       await deleteJob.mutateAsync(toDelete._id);
-      toast.success("Job deleted");
+      toast.success("Job deleted.");
       setToDelete(null);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Couldn’t delete job");
+      toast.error(e instanceof Error ? e.message : "The job was not deleted. Try again.");
     }
   };
 
@@ -134,7 +134,7 @@ export const AdminJobsPage = () => {
     try {
       await updateJob.mutateAsync({ id: job._id, data: { is_active: !job.is_active } });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Couldn’t update job");
+      toast.error(e instanceof Error ? e.message : "The job was not changed. Try again.");
     }
   };
 

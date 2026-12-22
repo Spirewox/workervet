@@ -119,10 +119,10 @@ export const AdminQuestionsPage = () => {
 
   const submit = async () => {
     const cleanOptions = form.options.map((o) => ({ ...o, content: o.content.trim() }));
-    if (!form.question_text.trim()) return toast.error("Question text is required");
+    if (!form.question_text.trim()) return toast.error("Write the question.");
     if (cleanOptions.length < 2 || cleanOptions.some((o) => !o.content))
-      return toast.error("Provide at least two non-empty options");
-    if (!form.skill_category) return toast.error("Pick a skill");
+      return toast.error("Write at least two answers.");
+    if (!form.skill_category) return toast.error("Choose a skill.");
 
     const payload: Partial<Question> = {
       question_text: form.question_text.trim(),
@@ -137,14 +137,14 @@ export const AdminQuestionsPage = () => {
     try {
       if (editing?._id) {
         await updateQ.mutateAsync({ id: editing._id, data: payload });
-        toast.success("Question updated");
+        toast.success("Question saved.");
       } else {
         await createQ.mutateAsync(payload);
-        toast.success("Question added");
+        toast.success("Question added.");
       }
       setDialogOpen(false);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Something went wrong");
+      toast.error(e instanceof Error ? e.message : "The question was not saved. Try again.");
     }
   };
 
@@ -152,10 +152,10 @@ export const AdminQuestionsPage = () => {
     if (!toDelete?._id) return;
     try {
       await deleteQ.mutateAsync(toDelete._id);
-      toast.success("Question deleted");
+      toast.success("Question deleted.");
       setToDelete(null);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Couldn’t delete question");
+      toast.error(e instanceof Error ? e.message : "The question was not deleted. Try again.");
     }
   };
 

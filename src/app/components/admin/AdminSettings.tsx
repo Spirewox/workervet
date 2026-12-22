@@ -147,7 +147,7 @@ export const AdminSettingsPage = () => {
       await fn();
       toast.success(msg);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Something went wrong");
+      toast.error(e instanceof Error ? e.message : "This was not saved. Try again.");
     }
   };
 
@@ -167,11 +167,11 @@ export const AdminSettingsPage = () => {
           loading={dLoading}
           placeholder="New department name…"
           busy={deleteDept.isPending}
-          onAdd={(name) => guard(() => createDept.mutateAsync({ department_name: name }), "Department added")}
+          onAdd={(name) => guard(() => createDept.mutateAsync({ department_name: name }), "Department added.")}
           onToggle={(d) =>
-            guard(() => updateDept.mutateAsync({ id: d._id, data: { is_active: !d.is_active } }), "Updated")
+            guard(() => updateDept.mutateAsync({ id: d._id, data: { is_active: !d.is_active } }), "Change saved.")
           }
-          onDelete={(d) => guard(() => deleteDept.mutateAsync(d._id), "Department deleted")}
+          onDelete={(d) => guard(() => deleteDept.mutateAsync(d._id), "Department deleted.")}
         />
 
         <TaxonomyCard
@@ -182,11 +182,11 @@ export const AdminSettingsPage = () => {
           loading={sLoading}
           placeholder="New skill name…"
           busy={deleteSkill.isPending}
-          onAdd={(name) => guard(() => createSkill.mutateAsync({ skill_name: name }), "Skill added")}
+          onAdd={(name) => guard(() => createSkill.mutateAsync({ skill_name: name }), "Skill added.")}
           onToggle={(s) =>
-            guard(() => updateSkill.mutateAsync({ id: s._id, data: { is_active: !s.is_active } }), "Updated")
+            guard(() => updateSkill.mutateAsync({ id: s._id, data: { is_active: !s.is_active } }), "Change saved.")
           }
-          onDelete={(s) => guard(() => deleteSkill.mutateAsync(s._id), "Skill deleted")}
+          onDelete={(s) => guard(() => deleteSkill.mutateAsync(s._id), "Skill deleted.")}
         />
       </div>
     </div>

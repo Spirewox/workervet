@@ -78,7 +78,7 @@ export const JobBoardPage = () => {
         try {
             setApplyingJobId(job._id);
             await axiosPost('jobs/application', { job: job._id }, true);
-            toast.success(`Application submitted for ${job.job_title}`);
+            toast.success(`Your application for ${job.job_title} is sent.`);
             refetchJobs();
         } catch (error) {
             if (error instanceof Error) {
@@ -86,7 +86,7 @@ export const JobBoardPage = () => {
                 return;
             }
 
-            toast.error('Failed to submit application');
+            toast.error("Your application was not sent. Try again.");
         } finally {
             setApplyingJobId(null);
         }

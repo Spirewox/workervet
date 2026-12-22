@@ -135,10 +135,12 @@ const applications = [
   },
 ];
 
-// One interview, always two days ahead. Dates here are not ISO text, so recent() leaves them alone.
+// One interview online, two days ahead, and one in person, four days ahead. Dates here are not ISO text, so recent() leaves them alone.
 const inTwoDays = new Date();
 inTwoDays.setDate(inTwoDays.getDate() + 2);
 inTwoDays.setHours(10, 0, 0, 0);
+const inFourDays = new Date(inTwoDays);
+inFourDays.setDate(inFourDays.getDate() + 2);
 const myInterviews = [
   {
     _id: "int-1",
@@ -151,6 +153,19 @@ const myInterviews = [
     extra: "Have your ID card with you.",
     call_number: "+234 800 000 0000",
     reply: "waiting",
+    status: "scheduled",
+  },
+  {
+    _id: "int-2",
+    job: { job_title: "Records officer", employer_name: "Sample Records Office" },
+    starts_at: inFourDays.toString(),
+    minutes: 45,
+    held: "address",
+    place: "Sample House, 1 Sample Street, Ikeja, Lagos. Beside the sample bus stop.",
+    interviewer: "Tunde Bako",
+    extra: "Have your ID card with you.",
+    call_number: "+234 800 000 0000",
+    reply: "coming",
     status: "scheduled",
   },
 ];

@@ -46,9 +46,9 @@ export const AdminCandidatesPage = () => {
     const next = current === "active" ? "inactive" : "active";
     try {
       await updateStatus.mutateAsync({ id, status: next });
-      toast.success(next === "active" ? "Candidate activated" : "Candidate deactivated");
+      toast.success(next === "active" ? "Candidate activated." : "Candidate deactivated.");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Couldn’t update status");
+      toast.error(e instanceof Error ? e.message : "The candidate was not changed. Try again.");
     }
   };
 

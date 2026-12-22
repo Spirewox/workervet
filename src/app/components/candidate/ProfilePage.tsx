@@ -112,7 +112,7 @@ export const ProfilePage = () => {
       education: draft.education.filter((s) => s.course.trim() || s.school.trim()),
     };
     save.mutate(next, {
-      onSuccess: () => { setDraft(next); setSaved(JSON.stringify(next)); toast.success("Profile saved"); },
+      onSuccess: () => { setDraft(next); setSaved(JSON.stringify(next)); toast.success("Profile saved."); },
       onError: (err) => toast.error(err instanceof Error ? err.message : "Your profile was not saved. Try again."),
     });
   };
@@ -128,7 +128,7 @@ export const ProfilePage = () => {
       await save.mutateAsync({ cv });
       set({ cv });
       setSaved((was) => JSON.stringify({ ...(JSON.parse(was || "{}") as object), cv }));
-      toast.success("CV saved");
+      toast.success("CV saved.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Your CV was not saved. Try again.");
     } finally {

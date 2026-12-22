@@ -10,12 +10,14 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { weekday
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 const isWebAddress = (link: string) => /^https?:\/\//i.test(link);
 
+const mapUrl = (address: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address.trim().replace(/\s+/g, " "))}`;
+
 /** Interviews still to come, first on the dashboard. Nothing is shown when there are none. */
 export const MyInterviews = ({ enabled }: { enabled: boolean }) => {
   const { data } = useMyInterviews(enabled);
   const coming = (Array.isArray(data) ? data : [])
     .filter((i) => (i.status === "scheduled" || i.status === "cancelled") && new Date(i.starts_at).getTime() + i.minutes * 60_000 > Date.now())
-    .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+    .sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime());
   if (!coming.length) return null;
   return <div className="space-y-4">{coming.map((i) => <InterviewCard key={i._id} interview={i} />)}</div>;
 };
@@ -61,7 +63,7 @@ const InterviewCard = ({ interview: i }: { interview: MyInterview }) => {
           </div>
           <h2 className="font-display font-extrabold text-h3 tracking-display leading-display mt-2">{day(i.starts_at)}, {time(i.starts_at)}.</h2>
           <p className="mt-2 text-foreground-secondary">{[role, `about ${i.minutes} minutes`, i.interviewer && `you will meet ${i.interviewer}`].filter(Boolean).join(", ").replace(/^./, (c) => c.toUpperCase())}.</p>
-          {i.held === "address" ? <p className="mt-3"><span className="font-semibold">Come to:</span> {i.place}</p>
+          {i.held === "address" ? <p className="mt-3 whitespace-pre-line break-words"><span className="font-semibold">Come to:</span> {i.place}</p>
             : !ready && <p className="mt-3">The link for the interview will be sent to your email and shown here.</p>}
           {i.extra && <p className="mt-3 whitespace-pre-line break-words">{i.extra}</p>}
           {i.reply === "other_time" && <p className="mt-3">The HR team will contact you about a new time.</p>}
@@ -79,6 +81,7 @@ const InterviewCard = ({ interview: i }: { interview: MyInterview }) => {
             <div className="mt-5 flex flex-wrap items-center gap-3">
               {i.reply !== "coming" && <Button onClick={() => send("coming")} disabled={reply.isPending} className="max-sm:w-full">{reply.isPending ? "Sending" : "I will be there"}</Button>}
               {ready && <Button asChild variant={i.reply === "coming" ? "default" : "outline"} className="max-sm:w-full"><a href={i.place} target="_blank" rel="noopener noreferrer">Open the interview link <ArrowRight className="w-4 h-4" /></a></Button>}
+              {i.held === "address" && i.place && <Button asChild variant="outline" className="max-sm:w-full"><a href={mapUrl(i.place)} target="_blank" rel="noopener noreferrer"><Icon name="location" className="w-4 h-4" /> See it on the map</a></Button>}
               {i.reply !== "other_time" && <Button variant="outline" onClick={() => setAsking(true)} className="max-sm:w-full">Ask for another time</Button>}
               {call}
             </div>

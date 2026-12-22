@@ -65,10 +65,10 @@ export const JobLandingView: React.FC = () => {
         try {
             setApplying(true);
             await axiosPost('jobs/application', { job: job._id }, true);
-            toast.success(`Application submitted for ${job.job_title}`);
+            toast.success(`Your application for ${job.job_title} is sent.`);
             setApplied(true);
         } catch (error) {
-            toast.error(error instanceof Error ? error.message : 'Failed to submit application');
+            toast.error(error instanceof Error ? error.message : "Your application was not sent. Try again.");
         } finally {
             setApplying(false);
         }
@@ -77,7 +77,7 @@ export const JobLandingView: React.FC = () => {
             await axiosPost(`assessment/candidate/departments/${(job.department as Department)._id}/`,{},true)
             navigate(`/assessment/${encodeURIComponent((job.department as Department)._id )}`);
         } catch (error) {
-            toast.error(error instanceof Error ? error.message : 'Failed to start assessment');
+            toast.error(error instanceof Error ? error.message : "The test did not open. Try again.");
         }
     }
   };

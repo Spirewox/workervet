@@ -106,7 +106,7 @@ export const TrainingCourse = ({ skillName, onBack, onTakeTest }: {
 
   const buy = () =>
     purchase.mutate(skillName, {
-      onSuccess: () => toast.success(`${course.title} is now yours`),
+      onSuccess: () => toast.success(`${course.title} is now yours.`),
       onError: (e) => toast.error(e instanceof Error ? e.message : "The payment did not go through. Try again."),
     });
 
