@@ -3,16 +3,11 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { User } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { PasswordInput } from './PasswordInput';
+import { LogoMark } from './Logo';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from './ui/select';
+import { Dropdown } from './brand/Dropdown';
 import {
   Card,
   CardHeader,
@@ -20,10 +15,12 @@ import {
   CardDescription,
   CardContent,
 } from './ui/card';
-import { ShieldCheck, ChevronLeft, Briefcase, Loader2, LogIn } from 'lucide-react';
+import { ShieldCheck, ChevronLeft, Briefcase, LogIn } from "./brand/icons";
 import { useDepartments } from '../hooks/useSettings';
+import { LoaderMark } from './brand/Loader';
 import { axiosPost } from '../lib/api';
-import { toast } from 'sonner';
+import { toast } from 'react-toastify';
+import { PHONE_HELP, fullPhone } from '../lib/phone';
 import { IJob } from '../interface/job.interface';
 import { Department } from '../interface/settings.interface';
 import { NativeSelect } from './ui/native-select';
@@ -54,6 +51,7 @@ export const RegisterView: React.FC = () => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [phoneWrong, setPhoneWrong] = useState(false);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [department, setDepartment] = useState<string>((jobContext?.department as Department)?._id || '');
@@ -70,6 +68,7 @@ export const RegisterView: React.FC = () => {
 
   const { data: departments } = useDepartments();
 
+  // Spec 3/5: back to the job they came from (it offers its test's start page); nothing starts on its own.
   const handleAuthSuccess = (user: User) => {
     login(user);
     if (jobContext) {
@@ -82,6 +81,14 @@ export const RegisterView: React.FC = () => {
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    // The HR team calls and messages candidates on this number, so it has to be whole.
+    const number = fullPhone(phone);
+    setPhoneWrong(!number);
+    if (!number) {
+      document.getElementById('phone')?.focus();
+      return;
+    }
 
     if (password !== confirmPassword) {
       setError('Passwords do not match.');
@@ -147,7 +154,7 @@ export const RegisterView: React.FC = () => {
       );
 
       handleAuthSuccess(user);
-      toast.success('Candidate account created successfully');
+      toast.success('Your account is ready.');
     } catch (err: any) {
       console.error(err);
       setError(err.message || 'Something went wrong. Please try again.');
@@ -181,24 +188,22 @@ export const RegisterView: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50/50 p-4">
+    <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-background/50 p-4">
       <div className="w-full max-w-lg">
       {jobContext && (
         <button
           type="button"
           onClick={() => navigate(jobContext._id ? `/jobs/${jobContext._id}` : '/jobs')}
-          className="group mb-3 inline-flex max-w-full items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 transition-colors"
+          className="group mb-3 inline-flex max-w-full items-center gap-1.5 rounded-control px-2 py-1.5 -ml-2 min-h-11 text-sm font-semibold text-foreground-secondary hover:text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
         >
           <ChevronLeft className="w-4 h-4 shrink-0 transition-transform group-hover:-translate-x-0.5" />
           <span className="truncate">Back to {jobContext.job_title}</span>
         </button>
       )}
-      <Card className="w-full shadow-xl border-slate-200">
-        <CardHeader className="space-y-1 text-center pb-2 relative">
-          <div className="flex justify-center mb-4">
-            <div className="w-12 h-12 bg-slate-900 rounded-lg flex items-center justify-center shadow-lg">
-              <ShieldCheck className="w-6 h-6 text-white" />
-            </div>
+      <Card className="w-full shadow-xl border-border">
+        <CardHeader className="space-y-1 text-left pb-2 relative">
+          <div className="mb-4">
+            <LogoMark className="h-12" />
           </div>
           <CardTitle className="text-2xl">{renderTitle()}</CardTitle>
           <CardDescription>Complete your profile to start assessments.</CardDescription>
@@ -214,7 +219,7 @@ export const RegisterView: React.FC = () => {
                 <Label htmlFor="name">Full Name</Label>
                 <Input
                   id="name"
-                  placeholder="John Doe"
+                  placeholder="Your full name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   required
@@ -229,9 +234,14 @@ export const RegisterView: React.FC = () => {
                   autoComplete="tel"
                   placeholder="0803 123 4567"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={(e) => { setPhone(e.target.value); setPhoneWrong(false); }}
+                  aria-invalid={phoneWrong}
+                  aria-describedby="phone-note"
                   required
                 />
+                <p id="phone-note" role={phoneWrong ? 'alert' : undefined} className={`text-sm ${phoneWrong ? 'text-destructive' : 'text-muted-foreground'}`}>
+                  {phoneWrong ? PHONE_HELP : 'We call or message you here about interviews.'}
+                </p>
               </div>
             </div>
 
@@ -296,23 +306,9 @@ export const RegisterView: React.FC = () => {
 
             {!jobContext && (
               <div className="space-y-2">
-                <Label htmlFor="department">Target Department</Label>
-                <Select
-                  value={department}
-                  onValueChange={(val) => setDepartment(val)}
-                  required
-                >
-                  <SelectTrigger id="department">
-                    <SelectValue placeholder="Select Department..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {departments?.filter((d) => d?.assessment_ready !== false).map((d) => (
-                      <SelectItem key={d?._id} value={d?._id}>
-                        {d?.department_name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Label htmlFor="department">Department</Label>
+                <Dropdown id="department" value={department} onChange={setDepartment} required placeholder="Choose a department"
+                  options={(departments ?? []).filter((d) => d?.assessment_ready !== false).map((d) => ({ value: d._id, label: d.department_name }))} />
               </div>
             )}
 
@@ -321,23 +317,23 @@ export const RegisterView: React.FC = () => {
               <Input
                 id="cv"
                 type="file"
-                className="file:bg-slate-100 file:text-slate-700 file:border-0 file:rounded-md file:mr-4 file:px-2 file:text-xs hover:file:bg-slate-200 cursor-pointer text-slate-500"
+                className="file:bg-muted file:text-foreground-secondary file:border-0 file:rounded-md file:mr-4 file:px-2 file:text-xs hover:file:bg-muted cursor-pointer text-muted-foreground"
                 accept={CV_ACCEPT}
                 onChange={handleFileChange}
                 aria-invalid={!!cvError}
                 aria-describedby="cv-help"
               />
-              <p id="cv-help" className={cvError ? 'text-xs font-medium text-red-600' : 'text-xs text-slate-500'}>
+              <p id="cv-help" className={cvError ? 'text-xs font-medium text-destructive' : 'text-xs text-muted-foreground'}>
                 {cvError ?? 'PDF or Word (.docx), up to 10 MB.'}
               </p>
             </div>
 
-            <details className="group rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2 [&_summary::-webkit-details-marker]:hidden">
-              <summary className="cursor-pointer list-none py-1 text-sm font-medium text-slate-700 flex items-center justify-between gap-2">
+            <details className="group rounded-lg border border-border bg-muted px-3 py-2 [&_summary::-webkit-details-marker]:hidden">
+              <summary className="cursor-pointer list-none py-1 text-sm font-medium text-foreground-secondary flex items-center justify-between gap-2">
                 <span>
-                  More about you <span className="font-normal text-slate-500">(optional, helps recruiters find you)</span>
+                  More about you <span className="font-normal text-muted-foreground">(optional, helps recruiters find you)</span>
                 </span>
-                <span className="text-slate-400 transition-transform group-open:rotate-180" aria-hidden>▾</span>
+                <span className="text-muted-foreground transition-transform group-open:rotate-180" aria-hidden>▾</span>
               </summary>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 pb-1">
                 <div className="space-y-2">
@@ -398,20 +394,20 @@ export const RegisterView: React.FC = () => {
               </div>
             </details>
 
-            {error && <p className="text-sm text-red-600 font-medium">{error}</p>}
+            {error && <p className="text-sm text-destructive font-medium">{error}</p>}
 
             <Button type="submit" className="w-full mt-6" size="lg" disabled={loading}>
-              {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {loading && <LoaderMark />}
               {jobContext ? 'Create Account & Start' : 'Register & Enter'}
             </Button>
           </form>
 
           {/* CTA — already have an account */}
-          <div className="mt-6 border-t border-slate-100 pt-5 space-y-3 text-center">
-            <p className="text-sm text-slate-500">Already have an account?</p>
+          <div className="mt-6 border-t border-border pt-5 space-y-3 text-left">
+            <p className="text-sm text-muted-foreground">Already have an account?</p>
             <Button
               variant="outline"
-              className="w-full text-indigo-600 border-indigo-200 hover:bg-indigo-50"
+              className="w-full text-primary border-border hover:bg-accent"
               onClick={() =>
                 navigate('/login', jobContext ? { state: { job: jobContext } } : undefined)
               }
@@ -437,8 +433,8 @@ export const RegisterView: React.FC = () => {
       </Card>
       </div>
 
-      <div className="absolute bottom-4 text-center w-full">
-        <p className="text-xs text-slate-400">Protected by Workervet Academic Integrity Policy.</p>
+      <div className="text-left w-full max-w-lg">
+        <p className="text-xs text-muted-foreground">Protected by Workervet Academic Integrity Policy.</p>
       </div>
     </div>
   );

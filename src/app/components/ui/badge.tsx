@@ -10,15 +10,15 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default:
-          "border-transparent bg-primary text-primary-foreground [a&]:hover:bg-primary/90",
+          "border-border bg-card text-accent-foreground",
         secondary:
-          "border-transparent bg-secondary text-secondary-foreground [a&]:hover:bg-secondary/90",
+          "border-border bg-card text-foreground-secondary",
         destructive:
-          "border-transparent bg-destructive text-white [a&]:hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
+          "border-border bg-card text-destructive [&:not(:has(svg))]:before:size-2 [&:not(:has(svg))]:before:rounded-full [&:not(:has(svg))]:before:bg-current [&:not(:has(svg))]:before:content-['']",
         success:
-          "border-transparent bg-emerald-500 text-white [a&]:hover:bg-emerald-600 focus-visible:ring-emerald-500/20 dark:focus-visible:ring-emerald-500/40",
+          "border-border bg-card text-(--wv-status-passed) [&:not(:has(svg))]:before:size-2 [&:not(:has(svg))]:before:rounded-full [&:not(:has(svg))]:before:bg-current [&:not(:has(svg))]:before:content-['']",
         warning:
-          "border-transparent bg-amber-500 text-white [a&]:hover:bg-amber-600 focus-visible:ring-amber-500/20 dark:focus-visible:ring-amber-500/40",
+          "border-border bg-card text-(--wv-status-waiting) [&:not(:has(svg))]:before:size-2 [&:not(:has(svg))]:before:rounded-full [&:not(:has(svg))]:before:bg-current [&:not(:has(svg))]:before:content-['']",
         outline:
           "text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
       },

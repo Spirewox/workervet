@@ -1,350 +1,298 @@
-import React, { useEffect, useState } from "react";
-import { Loader2, FileText, CheckCircle2 } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 import { toast } from "react-toastify";
-import { useAuth } from "../../context/AuthContext";
-import { useDepartments } from "../../hooks/useSettings";
-import { axiosPost } from "../../lib/api";
-import {
-  AVAILABILITY_OPTIONS,
-  CandidateProfile,
-  CV_ACCEPT,
-  cvFileError,
-  EDUCATION_OPTIONS,
-  formatLocation,
-  isValidLinkedIn,
-  isValidPhone,
-  missingProfileFields,
-  NIGERIAN_STATES,
-  normalisePhone,
-  parseLocation,
-  PHONE_HINT,
-  updateProfile,
-} from "../../lib/profileOptions";
+import { Check, FileText, FlatIcon, LinkIcon, MapPin, Plus, Trash2, Upload } from "../brand/icons";
+import { Loader, LoaderMark } from "../brand/Loader";
+import { PageHead } from "../brand/PageHead";
+import { safeUrl } from "../brand/RichContent";
 import { Button } from "../ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { Input } from "../ui/input";
-import { Label } from "../ui/label";
+import { Textarea } from "../ui/textarea";
+import { useAuth } from "../../context/AuthContext";
+import { uploadCv, useProfile, useSaveProfile } from "../../hooks/useProfile";
+import { PHONE_HELP, fullPhone } from "../../lib/phone";
+import { emptyProfile, type CandidateProfile } from "../../interface/profile.interface";
+import { AVAILABILITY_OPTIONS, CV_ACCEPT, cvFileError, EDUCATION_OPTIONS } from "../../lib/profileOptions";
 import { NativeSelect } from "../ui/native-select";
 
-interface FormState {
-  full_name: string;
-  phone: string;
-  city: string;
-  state: string;
-  target_department: string;
-  years_experience: string;
-  highest_education: string;
-  availability: string;
-  expected_salary: string;
-  linkedin_url: string;
-}
+const CV_LIMIT_MB = 10;
 
-const toForm = (p: CandidateProfile): FormState => {
-  const { city, state } = parseLocation(p.location);
-  const dept = p.target_department;
-  return {
-    full_name: p.full_name ?? "",
-    phone: p.phone ?? "",
-    city,
-    state,
-    target_department: typeof dept === "string" ? dept : dept?._id ?? "",
-    years_experience: p.years_experience != null ? String(p.years_experience) : "",
-    highest_education: p.highest_education ?? "",
-    availability: p.availability ?? "",
-    expected_salary: p.expected_salary != null ? String(p.expected_salary) : "",
-    linkedin_url: p.linkedin_url ?? "",
-  };
+/** Adds https:// to an address typed without it. */
+const tidyUrl = (value: string) => {
+  const v = value.trim();
+  return !v || /^[a-z][a-z\d+.-]*:/i.test(v) ? v : `https://${v}`;
+};
+const isLinkedIn = (value: string) => {
+  const url = safeUrl(tidyUrl(value));
+  return !!url && /(^|\.)linkedin\.com$/i.test(new URL(url).hostname);
 };
 
-/** Candidate "My profile": edit the facts recruiters filter on. Password and email are not editable here. */
-export const ProfilePage = () => {
-  const { user, refetch } = useAuth();
-  const profile = user as unknown as CandidateProfile | undefined;
-  const { data: departments } = useDepartments();
+const Field = ({ label, hint, error, children, className = "" }: {
+  label: string; hint?: string; error?: string; className?: string; children: (id: string, describedBy?: string) => React.ReactNode;
+}) => {
+  const id = useId();
+  const note = error ?? hint;
+  return (
+    <div className={`space-y-2 ${className}`}>
+      <label htmlFor={id} className="block text-sm font-semibold text-foreground">{label}</label>
+      {children(id, note ? `${id}-note` : undefined)}
+      {note && <p id={`${id}-note`} className={`text-sm ${error ? "text-destructive" : "text-muted-foreground"}`}>{note}</p>}
+    </div>
+  );
+};
 
-  const [form, setForm] = useState<FormState | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [savedAt, setSavedAt] = useState<number | null>(null);
-  const [cvFile, setCvFile] = useState<File | null>(null);
-  const [cvError, setCvError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (profile && !form) setForm(toForm(profile));
-  }, [profile, form]);
-
-  if (!profile || !form) {
-    return (
-      <div className="flex justify-center py-16">
-        <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
+const Section = ({ icon, title, children, note, action }: { icon: string; title: string; note: string; children: React.ReactNode; action?: React.ReactNode }) => (
+  <section className="rounded-card bg-card shadow-resting p-5 sm:p-8">
+    <div className="flex items-start gap-4 mb-6">
+      <FlatIcon name={icon} className="w-11 h-11" />
+      <div className="flex-1 min-w-0">
+        <h2 className="font-display font-extrabold text-h4 tracking-display">{title}</h2>
+        <p className="text-sm text-muted-foreground mt-1">{note}</p>
       </div>
-    );
-  }
+      {action}
+    </div>
+    {children}
+  </section>
+);
 
-  const set = (key: keyof FormState) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    setForm({ ...form, [key]: e.target.value });
-    setSavedAt(null);
-  };
+/** Rows a candidate can add to and take from: links, jobs, schools. */
+function Rows<T>({ rows, blank, onChange, name, children }: {
+  rows: T[]; blank: T; onChange: (rows: T[]) => void; name: string;
+  children: (row: T, set: (patch: Partial<T>) => void, i: number) => React.ReactNode;
+}) {
+  return (
+    <div className="space-y-4">
+      {rows.map((row, i) => (
+        <div key={i} className="rounded-control border border-border p-4 sm:p-5 flex gap-3 animate-in fade-in slide-in-from-top-1 duration-200">
+          <div className="flex-1 min-w-0">{children(row, (patch) => onChange(rows.map((r, k) => (k === i ? { ...r, ...patch } : r))), i)}</div>
+          <Button type="button" variant="ghost" size="icon" aria-label={`Remove ${name} ${i + 1}`} title="Remove" onClick={() => onChange(rows.filter((_, k) => k !== i))}>
+            <Trash2 className="w-5 h-5" />
+          </Button>
+        </div>
+      ))}
+      <Button type="button" variant="outline" onClick={() => onChange([...rows, blank])}><Plus className="w-4 h-4" /> Add {rows.length ? "another" : ""} {name}</Button>
+    </div>
+  );
+}
 
-  const onCvChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0] ?? null;
-    const problem = file ? cvFileError(file) : null;
-    setCvError(problem);
-    if (problem) e.target.value = "";
-    setCvFile(problem ? null : file);
-    setSavedAt(null);
-  };
+export const ProfilePage = () => {
+  const { user } = useAuth();
+  const { data, isLoading } = useProfile();
+  const save = useSaveProfile();
+  const [draft, setDraft] = useState<CandidateProfile>(emptyProfile);
+  const [saved, setSaved] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
 
-  const submit = async (e: React.FormEvent) => {
+  // Fill the form once the record arrives; the CV and phone may come from registration.
+  useEffect(() => {
+    if (!data || saved) return;
+    const start = { ...data, cv: data.cv ?? user?.cv ?? null, phone: data.phone || user?.phone || "" };
+    setDraft(start);
+    setSaved(JSON.stringify(start));
+  }, [data, saved, user]);
+
+  if (isLoading) return <Loader label="Opening your profile" />;
+
+  const set = (patch: Partial<CandidateProfile>) => setDraft((d) => ({ ...d, ...patch }));
+  const linkedInError = draft.linkedin && !isLinkedIn(draft.linkedin) ? "Use the address of your LinkedIn page, such as linkedin.com/in/your-name." : undefined;
+  const badLink = draft.links.findIndex((l) => l.url && !safeUrl(tidyUrl(l.url)));
+  const phoneError = draft.phone.trim() && !fullPhone(draft.phone) ? PHONE_HELP : undefined;
+  const changed = saved !== JSON.stringify(draft);
+
+  const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
+    if (linkedInError || badLink >= 0) return toast.error("One of your links is not a web address. Correct it, then save.");
+    if (phoneError) return toast.error("Your phone number is not whole. Correct it, then save.");
+    if (!draft.location.trim()) return toast.error("Add your town or city, then save.");
+    // Rows left empty are not kept.
+    const next: CandidateProfile = {
+      ...draft,
+      phone: draft.phone.trim() ? `+${fullPhone(draft.phone)}` : "",
+      linkedin: tidyUrl(draft.linkedin),
+      links: draft.links.filter((l) => l.url.trim()).map((l) => ({ label: l.label.trim(), url: tidyUrl(l.url) })),
+      experience: draft.experience.filter((w) => w.role.trim() || w.employer.trim()),
+      education: draft.education.filter((s) => s.course.trim() || s.school.trim()),
+    };
+    // The server keeps a CV, a phone and a town once given; send only what can be stored.
+    const { cv, phone, updated_at: _u, ...rest } = next;
+    const body: Partial<CandidateProfile> = { ...rest, ...(cv ? { cv } : {}), ...(phone ? { phone } : {}) };
+    save.mutate(body, {
+      onSuccess: () => { setDraft(next); setSaved(JSON.stringify(next)); toast.success("Profile saved."); },
+      onError: (err) => toast.error(err instanceof Error ? err.message : "Your profile was not saved. Try again."),
+    });
+  };
 
-    if (!form.full_name.trim()) return setError("Enter your full name.");
-    if (!isValidPhone(form.phone)) return setError(`Enter a valid phone number (${PHONE_HINT}).`);
-    if (!form.city.trim() || !form.state) return setError("Enter your city or town and pick your state.");
-    if (form.linkedin_url.trim() && !isValidLinkedIn(form.linkedin_url))
-      return setError("LinkedIn link must start with https://www.linkedin.com/");
-    const years = form.years_experience === "" ? null : Number(form.years_experience);
-    if (years !== null && (!Number.isInteger(years) || years < 0 || years > 60))
-      return setError("Years of experience must be a whole number from 0 to 60.");
-    const salary = form.expected_salary === "" ? null : Number(form.expected_salary);
-    if (salary !== null && (!Number.isFinite(salary) || salary < 0)) return setError("Expected pay must be a positive number.");
-
+  const chooseCv = async (chosen?: File) => {
+    if (file.current) file.current.value = "";
+    if (!chosen) return;
+    // Spec 4's rule: PDF or .docx (an old .doc gets its own message), up to 10 MB.
+    const problem = cvFileError(chosen);
+    if (problem) return toast.error(problem);
     try {
-      setSaving(true);
-      let cv: CandidateProfile["cv"] | undefined;
-      if (cvFile) {
-        const data = new FormData();
-        data.append("file", cvFile);
-        const { secure_url, file_name } = await axiosPost("uploads/cv", data, true);
-        cv = { filename: file_name || cvFile.name, url: secure_url };
-      }
-      await updateProfile(profile._id, {
-        full_name: form.full_name.trim(),
-        phone: normalisePhone(form.phone),
-        location: formatLocation(form.city, form.state),
-        ...(form.target_department && { target_department: form.target_department }),
-        years_experience: years,
-        highest_education: (form.highest_education || null) as CandidateProfile["highest_education"],
-        availability: (form.availability || null) as CandidateProfile["availability"],
-        expected_salary: salary,
-        linkedin_url: form.linkedin_url.trim() || null,
-        ...(cv && { cv }),
-      });
-      await refetch();
-      setCvFile(null);
-      setSavedAt(Date.now());
-      toast.success("Profile saved");
+      setUploading(true);
+      const cv = await uploadCv(chosen);
+      await save.mutateAsync({ cv });
+      set({ cv });
+      setSaved((was) => JSON.stringify({ ...(JSON.parse(was || "{}") as object), cv }));
+      toast.success("CV saved.");
     } catch (err) {
-      setError((err as Error).message || "Could not save your profile. Please try again.");
+      toast.error(err instanceof Error ? err.message : "Your CV was not saved. Try again.");
     } finally {
-      setSaving(false);
+      setUploading(false);
     }
   };
 
-  const missing = missingProfileFields(profile);
+  const parts: [string, boolean][] = [
+    ["Headline", !!draft.headline.trim()],
+    ["About you", !!draft.about.trim()],
+    ["Phone", !!draft.phone.trim() && !phoneError],
+    ["CV", !!draft.cv],
+    ["LinkedIn", !!draft.linkedin && !linkedInError],
+    ["Work history", draft.experience.some((w) => w.role.trim())],
+    ["Education", draft.education.some((s) => s.course.trim() || s.school.trim())],
+  ];
+  const filled = parts.filter(([, ok]) => ok).length;
+  const cvUrl = safeUrl(draft.cv?.url);
+  const linkedin = safeUrl(tidyUrl(draft.linkedin));
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">My profile</h1>
-        <p className="text-sm text-slate-500 mt-1">
-          {missing.length
-            ? "Recruiters filter candidates by these details. A complete profile is easier to find."
-            : "Your profile is complete. Keep it up to date when things change."}
-        </p>
-      </div>
+    <form onSubmit={submit} className="space-y-6">
+      <PageHead icon="profile" label="Your profile" title="My profile."
+        action={<Button type="submit" disabled={!changed || save.isPending}>{save.isPending && <LoaderMark />}{save.isPending ? "Saving" : changed ? "Save profile" : "Saved"}</Button>}>
+        What the hiring team sees beside your test results.
+      </PageHead>
 
-      <form onSubmit={submit} className="space-y-6" noValidate>
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Contact</CardTitle>
-            <CardDescription>Your email is your login and can't be changed here.</CardDescription>
-          </CardHeader>
-          <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="p-name">Full name</Label>
-              <Input id="p-name" value={form.full_name} onChange={set("full_name")} autoComplete="name" required />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
+        <div className="space-y-6 min-w-0">
+          <Section icon="document" title="Your CV." note={`A PDF or Word (.docx) file, up to ${CV_LIMIT_MB} MB. A PDF opens fastest for the hiring team.`}>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-4 rounded-control bg-accent p-4 sm:p-5">
+              <FileText className="w-6 h-6 text-primary" />
+              <div className="flex-1 min-w-0">
+                <p className="font-semibold text-foreground truncate">{draft.cv?.filename ?? "No CV yet"}</p>
+                {cvUrl ? <a href={cvUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-primary underline underline-offset-4">Open it</a>
+                  : <p className="text-sm text-muted-foreground">{draft.cv ? "On record" : "The hiring team looks for one."}</p>}
+              </div>
+              <input ref={file} type="file" accept={CV_ACCEPT} className="sr-only" aria-label="Choose your CV" tabIndex={-1} onChange={(e) => void chooseCv(e.target.files?.[0])} />
+              <Button type="button" variant="outline" disabled={uploading} onClick={() => file.current?.click()}>
+                {uploading ? <LoaderMark /> : <Upload className="w-4 h-4" />} {uploading ? "Saving your CV" : draft.cv ? "Replace the CV" : "Add your CV"}
+              </Button>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="p-email">Email</Label>
-              <Input id="p-email" value={profile.email} disabled readOnly />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="p-phone">Phone</Label>
-              <Input
-                id="p-phone"
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                placeholder="0803 123 4567"
-                value={form.phone}
-                onChange={set("phone")}
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="p-dept">Target department</Label>
-              <NativeSelect id="p-dept" value={form.target_department} onChange={set("target_department")}>
-                <option value="">Select…</option>
-                {departments?.filter((d) => d.assessment_ready !== false || d._id === form.target_department).map((d) => (
-                  <option key={d._id} value={d._id}>
-                    {d.department_name}
-                  </option>
-                ))}
-              </NativeSelect>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="p-city">City / town</Label>
-              <Input id="p-city" placeholder="e.g. Ikeja" value={form.city} onChange={set("city")} maxLength={60} required />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="p-state">State</Label>
-              <NativeSelect id="p-state" value={form.state} onChange={set("state")} required>
-                <option value="">Select state…</option>
-                {NIGERIAN_STATES.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </NativeSelect>
-            </div>
-          </CardContent>
-        </Card>
+          </Section>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Experience and availability</CardTitle>
-            <CardDescription>Optional, but recruiters use these to shortlist.</CardDescription>
-          </CardHeader>
-          <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="p-years">Years of experience</Label>
-              <Input
-                id="p-years"
-                type="number"
-                inputMode="numeric"
-                min={0}
-                max={60}
-                step={1}
-                placeholder="e.g. 3"
-                value={form.years_experience}
-                onChange={set("years_experience")}
-              />
+          <Section icon="profile" title="About you." note="A line on what you do, then a few on how you work.">
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field label="Headline" className="sm:col-span-2" hint="For example: Care assistant with four years in elderly care.">
+                {(id, by) => <Input id={id} aria-describedby={by} maxLength={90} value={draft.headline} onChange={(e) => set({ headline: e.target.value })} />}
+              </Field>
+              <Field label="About you" className="sm:col-span-2" hint={`${draft.about.length} of 600 characters`}>
+                {(id, by) => <Textarea id={id} aria-describedby={by} maxLength={600} rows={5} value={draft.about} onChange={(e) => set({ about: e.target.value })} />}
+              </Field>
+              <Field label="Phone" error={phoneError} hint="The HR team calls or messages you here about interviews.">{(id, by) => <Input id={id} aria-describedby={by} aria-invalid={!!phoneError} type="tel" autoComplete="tel" value={draft.phone} onChange={(e) => set({ phone: e.target.value })} />}</Field>
+              <Field label="Town or city">{(id) => <Input id={id} autoComplete="address-level2" value={draft.location} onChange={(e) => set({ location: e.target.value })} />}</Field>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="p-edu">Highest education</Label>
-              <NativeSelect id="p-edu" value={form.highest_education} onChange={set("highest_education")}>
-                <option value="">Not set</option>
-                {EDUCATION_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </NativeSelect>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="p-avail">Available to start</Label>
-              <NativeSelect id="p-avail" value={form.availability} onChange={set("availability")}>
-                <option value="">Not set</option>
-                {AVAILABILITY_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </NativeSelect>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="p-salary">Expected monthly pay (₦)</Label>
-              <Input
-                id="p-salary"
-                type="number"
-                inputMode="numeric"
-                min={0}
-                step={1000}
-                placeholder="e.g. 150000"
-                value={form.expected_salary}
-                onChange={set("expected_salary")}
-              />
-            </div>
-            <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="p-linkedin">LinkedIn profile</Label>
-              <Input
-                id="p-linkedin"
-                type="url"
-                placeholder="https://www.linkedin.com/in/your-name"
-                value={form.linkedin_url}
-                onChange={set("linkedin_url")}
-              />
-            </div>
-          </CardContent>
-        </Card>
+          </Section>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">CV</CardTitle>
-            <CardDescription>
-              {profile.cv?.url ? (
-                <a
-                  href={profile.cv.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 text-indigo-600 hover:underline break-all"
-                >
-                  <FileText className="h-4 w-4 shrink-0" /> {profile.cv.filename || "Current CV"}
-                </a>
-              ) : (
-                "No CV on file."
+          <Section icon="results" title="Work facts." note="Recruiters filter candidates by these.">
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field label="Years of experience">
+                {(id) => <Input id={id} type="number" inputMode="numeric" min={0} max={60} step={1} value={draft.years_experience ?? ""}
+                  onChange={(e) => set({ years_experience: e.target.value === "" ? null : Number(e.target.value) })} />}
+              </Field>
+              <Field label="Highest education">
+                {(id) => (
+                  <NativeSelect id={id} value={draft.highest_education ?? ""} onChange={(e) => set({ highest_education: e.target.value || null })}>
+                    <option value="">Not given</option>
+                    {EDUCATION_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </NativeSelect>
+                )}
+              </Field>
+              <Field label="Available to start">
+                {(id) => (
+                  <NativeSelect id={id} value={draft.availability ?? ""} onChange={(e) => set({ availability: e.target.value || null })}>
+                    <option value="">Not given</option>
+                    {AVAILABILITY_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </NativeSelect>
+                )}
+              </Field>
+              <Field label="Expected monthly pay (₦)">
+                {(id) => <Input id={id} type="number" inputMode="numeric" min={0} step={1000} value={draft.expected_salary ?? ""}
+                  onChange={(e) => set({ expected_salary: e.target.value === "" ? null : Number(e.target.value) })} />}
+              </Field>
+            </div>
+          </Section>
+
+          <Section icon="communication" title="Links." note="Your LinkedIn page first, then anything that shows your work.">
+            <Field label="LinkedIn" className="mb-6" error={linkedInError}>
+              {(id, by) => <Input id={id} aria-describedby={by} aria-invalid={!!linkedInError} type="text" inputMode="url" placeholder="linkedin.com/in/your-name" value={draft.linkedin} onChange={(e) => set({ linkedin: e.target.value })} />}
+            </Field>
+            <Rows name="link" rows={draft.links} blank={{ label: "", url: "" }} onChange={(links) => set({ links })}>
+              {(link, edit, i) => (
+                <div className="grid gap-4 sm:grid-cols-[1fr_1.6fr]">
+                  <Field label="Name">{(id) => <Input id={id} placeholder="Portfolio" value={link.label} onChange={(e) => edit({ label: e.target.value })} />}</Field>
+                  <Field label="Address" error={badLink === i ? "This is not a web address." : undefined}>
+                    {(id, by) => <Input id={id} aria-describedby={by} inputMode="url" placeholder="https://" value={link.url} onChange={(e) => edit({ url: e.target.value })} />}
+                  </Field>
+                </div>
               )}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            <Label htmlFor="p-cv">Replace CV</Label>
-            <Input
-              id="p-cv"
-              type="file"
-              accept={CV_ACCEPT}
-              onChange={onCvChange}
-              aria-invalid={!!cvError}
-              aria-describedby="p-cv-help"
-              className="file:bg-slate-100 file:text-slate-700 file:border-0 file:rounded-md file:mr-4 file:px-2 file:text-xs hover:file:bg-slate-200 cursor-pointer text-slate-500"
-            />
-            <p id="p-cv-help" className={cvError ? "text-xs font-medium text-red-600" : "text-xs text-slate-500"}>
-              {cvError ?? "PDF or Word (.docx), up to 10 MB."}
-            </p>
-          </CardContent>
-        </Card>
+            </Rows>
+          </Section>
 
-        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3">
-          {error && (
-            <p role="alert" className="text-sm font-medium text-red-600 sm:mr-auto">
-              {error}
-            </p>
-          )}
-          {savedAt && !error && (
-            <p className="text-sm text-emerald-700 inline-flex items-center gap-1.5 sm:mr-auto" role="status">
-              <CheckCircle2 className="h-4 w-4" /> Saved
-            </p>
-          )}
-          <Button
-            type="button"
-            variant="outline"
-            disabled={saving}
-            onClick={() => {
-              setForm(toForm(profile));
-              setError(null);
-              setCvFile(null);
-              setCvError(null);
-            }}
-          >
-            Reset
-          </Button>
-          <Button type="submit" disabled={saving}>
-            {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Save profile
-          </Button>
+          <Section icon="jobs" title="Work history." note="Your latest job first.">
+            <Rows name="job" rows={draft.experience} blank={{ role: "", employer: "", from: "", to: "", summary: "" }} onChange={(experience) => set({ experience })}>
+              {(work, edit) => (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Role">{(id) => <Input id={id} value={work.role} onChange={(e) => edit({ role: e.target.value })} />}</Field>
+                  <Field label="Employer">{(id) => <Input id={id} value={work.employer} onChange={(e) => edit({ employer: e.target.value })} />}</Field>
+                  <Field label="From">{(id) => <Input id={id} placeholder="March 2023" value={work.from} onChange={(e) => edit({ from: e.target.value })} />}</Field>
+                  <Field label="To">{(id) => <Input id={id} placeholder="Present" value={work.to} onChange={(e) => edit({ to: e.target.value })} />}</Field>
+                  <Field label="What you did" className="sm:col-span-2">{(id) => <Textarea id={id} rows={3} maxLength={400} value={work.summary} onChange={(e) => edit({ summary: e.target.value })} />}</Field>
+                </div>
+              )}
+            </Rows>
+          </Section>
+
+          <Section icon="course" title="Education." note="School, trade or professional training.">
+            <Rows name="course" rows={draft.education} blank={{ course: "", school: "", year: "" }} onChange={(education) => set({ education })}>
+              {(study, edit) => (
+                <div className="grid gap-4 sm:grid-cols-[1.4fr_1.4fr_.7fr]">
+                  <Field label="Course">{(id) => <Input id={id} value={study.course} onChange={(e) => edit({ course: e.target.value })} />}</Field>
+                  <Field label="School">{(id) => <Input id={id} value={study.school} onChange={(e) => edit({ school: e.target.value })} />}</Field>
+                  <Field label="Year">{(id) => <Input id={id} inputMode="numeric" value={study.year} onChange={(e) => edit({ year: e.target.value })} />}</Field>
+                </div>
+              )}
+            </Rows>
+          </Section>
         </div>
-      </form>
-    </div>
+
+        {/* The card as an employer reads it, filled in as the form is */}
+        <aside className="lg:sticky lg:top-24 space-y-6">
+          <div className="rounded-card overflow-hidden bg-card shadow-resting">
+            <div className="wv-plate wv-plate--registry p-6">
+              <p className="wv-label text-(--wv-carbon)!">What the hiring team sees</p>
+              <p className="font-display font-extrabold text-h3 tracking-display leading-display mt-3">{user?.full_name ?? "Candidate"}</p>
+              <p className="text-(--wv-carbon) mt-2">{draft.headline || "Your headline goes here."}</p>
+            </div>
+            <div className="p-6 space-y-3 text-sm">
+              {draft.location && <p className="flex items-center gap-2"><MapPin className="w-5 h-5 text-primary" />{draft.location}</p>}
+              {draft.cv && <p className="flex items-center gap-2 min-w-0"><FileText className="w-5 h-5 text-primary" /><span className="truncate">{draft.cv.filename}</span></p>}
+              {linkedin && !linkedInError && <a href={linkedin} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-primary underline underline-offset-4"><LinkIcon className="w-5 h-5" />LinkedIn</a>}
+              {draft.about && <p className="text-foreground-secondary leading-relaxed whitespace-pre-line pt-1">{draft.about}</p>}
+            </div>
+          </div>
+
+          <div className="rounded-card bg-card shadow-resting p-6">
+            <h2 className="font-display font-extrabold text-h4 tracking-display">{filled === parts.length ? "Your profile is complete." : `${filled} of ${parts.length} parts filled.`}</h2>
+            <ul className="mt-4 space-y-2.5 text-sm">
+              {parts.map(([name, ok]) => (
+                <li key={name} className={`flex items-center gap-3 ${ok ? "" : "text-muted-foreground"}`}>
+                  {ok ? <Check className="w-5 h-5 text-primary" /> : <span className="w-5 h-5 grid place-items-center"><span className="w-3 h-3 rounded-full border-2 border-border-strong" /></span>}
+                  {name}<span className="sr-only">{ok ? ", filled" : ", empty"}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </form>
   );
 };

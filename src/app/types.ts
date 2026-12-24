@@ -57,6 +57,12 @@ export interface AssessmentResult {
   /** Spec 3: the pass mark this result was scored under, and the retake policy after a fail. */
   pass_mark?: number;
   retake?: import('./lib/retake').RetakeStatus | null;
+  /** Spec 7 S4: a trait practice test (after its course). Never counts towards a certificate. */
+  kind?: 'trait';
+  skill_name?: string | null;
+  counts_towards_certificate?: boolean;
+  /** The score on each trait the test measured. */
+  skills?: { skill_name: string; percentage: number }[];
 }
 
 export interface User {

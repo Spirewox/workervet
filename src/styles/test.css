@@ -1,0 +1,88 @@
+/* The test: one question on a card, with the ones to come beneath it.
+   Moving on files the card upwards and the next rises into its place. When time
+   is short the clock says so in words, the card's edge thickens and the last
+   five seconds are counted beside the question. */
+.wv-test { min-height: 100svh; display: flex; flex-direction: column; background: var(--wv-bg); }
+.wv-test .wv-testbar { position: sticky; top: 0; z-index: var(--wv-z-sticky); }
+.wv-test .wv-testbar__name { margin: 0; font: var(--wv-weight-strong) var(--wv-text-body)/1.3 var(--wv-font-text); }
+
+.wv-test__rail { display: flex; gap: 3px; height: 4px; background: var(--wv-surface); }
+.wv-test__rail > span { position: relative; flex: 1; background: var(--wv-surface-tint); overflow: hidden; }
+.wv-test__rail > span::after { content: ""; position: absolute; inset: 0; background: var(--wv-action); transform: scaleX(0); transform-origin: left; transition: transform var(--wv-duration-page) var(--wv-ease-out); }
+.wv-test__rail > [data-state="open"]::after { transform: scaleX(.5); }
+.wv-test__rail > [data-state="filed"]::after { transform: none; }
+
+.wv-test__timer { transition: min-height var(--wv-duration-panel) var(--wv-ease-out), padding var(--wv-duration-panel) var(--wv-ease-out), background-color var(--wv-duration-panel) var(--wv-ease-out); }
+.wv-test__timer[data-short] { min-height: 40px; padding-inline: var(--wv-space-4); background: var(--wv-commit); color: var(--wv-text-on-commit); }
+.wv-test__timer[data-short] svg { animation: wv-tick 1s var(--wv-ease-out) infinite; }
+
+.wv-test__page { width: 100%; max-width: 800px; margin: auto; padding: var(--wv-space-6) var(--wv-space-5) var(--wv-space-5); display: grid; gap: var(--wv-space-6); }
+
+/* The stack: up to two sheets show under the open card. */
+.wv-test__stack { position: relative; display: grid; isolation: isolate; }
+.wv-test__stack > * { grid-area: 1 / 1; }
+.wv-test__stack::before, .wv-test__stack::after { content: ""; grid-area: 1 / 1; border-radius: var(--wv-radius-card); background: var(--wv-surface); border: 1px solid var(--wv-border); transition: transform var(--wv-duration-page) var(--wv-ease-out), opacity var(--wv-duration-page) var(--wv-ease-out); }
+.wv-test__stack::before { z-index: -2; transform: translateY(20px) scaleX(.93); }
+.wv-test__stack::after { z-index: -1; transform: translateY(10px) scaleX(.965); }
+.wv-test__stack[data-behind="1"]::before, .wv-test__stack[data-behind="0"]::before, .wv-test__stack[data-behind="0"]::after { transform: none; opacity: 0; }
+
+.wv-qcard { position: relative; align-self: start; min-height: 100%; padding: var(--wv-space-6); border-radius: var(--wv-radius-card); background: var(--wv-surface); box-shadow: var(--wv-shadow-resting); overflow: hidden; animation: wv-qcard-rise var(--wv-duration-page) var(--wv-ease-out) both; }
+.wv-qcard[data-leaving] { z-index: 1; pointer-events: none; box-shadow: var(--wv-shadow-raised); animation: wv-qcard-file var(--wv-duration-page) var(--wv-ease-in) both; }
+@keyframes wv-qcard-rise { from { transform: translateY(10px) scale(.965); } }
+/* The answered card stays solid while it lifts away, so two questions are never read at once. */
+@keyframes wv-qcard-file { 70% { opacity: 1; } to { transform: translateY(-58%) scale(.96); opacity: 0; } }
+
+.wv-qcard__edge { position: absolute; inset: 0 0 auto; height: 4px; background: var(--wv-surface-tint); transition: height var(--wv-duration-panel) var(--wv-ease-out); }
+.wv-qcard__edge > span { display: block; height: 100%; background: var(--wv-action); transform-origin: left; animation: wv-qcard-drain linear both; transition: background-color var(--wv-duration-panel) var(--wv-ease-out); }
+.wv-qcard[data-leaving] .wv-qcard__edge > span { animation: none; transform: scaleX(0); }
+.wv-qcard[data-short] .wv-qcard__edge { height: 8px; }
+.wv-qcard[data-short] .wv-qcard__edge > span { background: var(--wv-text); }
+@keyframes wv-qcard-drain { to { transform: scaleX(0); } }
+
+.wv-qcard__head { display: flex; align-items: center; justify-content: space-between; gap: var(--wv-space-4); min-height: 48px; margin-bottom: var(--wv-space-4); }
+.wv-qcard__trait { display: inline-flex; align-items: center; gap: var(--wv-space-3); }
+.wv-qcard__count { font: var(--wv-weight-display) var(--wv-text-h1)/1 var(--wv-font-display); letter-spacing: var(--wv-tracking-display); font-variant-numeric: tabular-nums; color: var(--wv-text); overflow: hidden; }
+.wv-qcard__count > span { display: block; animation: wv-count var(--wv-duration-panel) var(--wv-ease-out) both; }
+.wv-qcard__count .wv-qcard__up { font-size: var(--wv-text-h3); line-height: 46px; }
+@keyframes wv-count { from { transform: translateY(-70%); opacity: 0; } }
+@keyframes wv-tick { 0% { transform: scale(1.3); } 30%, 100% { transform: none; } }
+
+.wv-qcard__scenario { margin: 0 0 var(--wv-space-5); padding: var(--wv-space-4) var(--wv-space-5); border-radius: var(--wv-radius-control); background: var(--wv-surface-selected); color: var(--wv-text-secondary); font-size: var(--wv-text-lead); line-height: 1.5; }
+.wv-qcard .wv-question { padding: 0; margin-bottom: var(--wv-space-5); text-wrap: balance; }
+
+.wv-qcard__option { animation: wv-option-in var(--wv-duration-panel) var(--wv-ease-out) calc(180ms + var(--i) * 40ms) both; }
+.wv-qcard[data-leaving] .wv-qcard__option { animation: none; }
+.wv-qcard__option:active { transform: translateY(1px); }
+.wv-answers:disabled .wv-qcard__option { cursor: default; }
+.wv-qcard[data-timeup] .wv-qcard__option:not(:has(input:checked)) { opacity: .5; transition: opacity var(--wv-duration-panel) var(--wv-ease-out); }
+@keyframes wv-option-in { from { transform: translateY(8px); opacity: 0; } }
+
+/* The letter turns over to a tick when the answer is chosen. */
+.wv-qcard .wv-option__key { overflow: hidden; grid-template-rows: 28px 28px; place-items: center; align-content: start; transition: background-color var(--wv-duration-control) var(--wv-ease-out), color var(--wv-duration-control) var(--wv-ease-out); }
+.wv-qcard .wv-option__key > * { transition: transform var(--wv-duration-panel) var(--wv-ease-out); }
+.wv-qcard .wv-option__key[data-on] { background: var(--wv-action); color: var(--wv-text-on-action); }
+.wv-qcard .wv-option__key[data-on] > * { transform: translateY(-28px); }
+
+.wv-test__foot > p { margin: 0; flex: 1; text-align: left; }
+.wv-test__foot > p[data-short] { font-weight: var(--wv-weight-strong); color: var(--wv-text); }
+.wv-test__next svg { transition: transform var(--wv-duration-panel) var(--wv-ease-out); }
+.wv-test__next[data-ready]:hover svg { transform: translateX(3px); }
+
+@media (max-width: 640px) {
+  .wv-test .wv-testbar { gap: var(--wv-space-3); padding-inline: var(--wv-space-4); min-height: 64px; flex-wrap: wrap; row-gap: 0; padding-block: var(--wv-space-2); }
+  .wv-test .wv-testbar__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wv-test .wv-testbar__count { order: 1; width: 100%; margin: 0; font-size: var(--wv-text-small); }
+  .wv-test__page { margin: 0; padding: var(--wv-space-4); gap: var(--wv-space-6); }
+  .wv-qcard { padding: var(--wv-space-5) var(--wv-space-4); }
+  .wv-qcard .wv-question { font-size: 22px; }
+  .wv-test__foot { flex-wrap: wrap; }
+  .wv-test__foot > p { order: -2; flex-basis: 100%; }
+  .wv-test__next { order: -1; width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wv-qcard, .wv-qcard[data-leaving], .wv-qcard__option, .wv-qcard__count > span, .wv-test__timer[data-short] svg { animation: none !important; }
+  .wv-qcard[data-leaving] { display: none; }
+  .wv-test__stack::before, .wv-test__stack::after, .wv-test__timer, .wv-qcard .wv-option__key > *, .wv-test__rail > span::after { transition: none !important; }
+}
+.wv-option[role="radio"]:focus-visible { outline: 2px solid var(--wv-focus); outline-offset: 2px; }

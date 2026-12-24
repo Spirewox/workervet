@@ -52,7 +52,9 @@ export interface CandidateAssessmentListRes{
   "expires_at": "2026-02-10T15:02:11.000Z",
   /** Spec 3: retake policy for this department (next date, attempts left). */
   "retake"?: import('../lib/retake').RetakeStatus,
-  "pass_mark"?: number
+  "pass_mark"?: number,
+  /** Per-trait scores of a submitted attempt, when the server sends them. */
+  skills?: { skill_name: string; percentage: number }[]
 }
 
 

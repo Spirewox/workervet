@@ -1,17 +1,26 @@
-import { Briefcase, MapPin, Share2, ShieldCheck } from "lucide-react";
+import { FlatIcon, MapPin, Search, Share2, X, jobIcon } from "../brand/icons";
+import { DataTable } from "../brand/DataTable";
+import { EmptyState } from "../brand/EmptyState";
+import { Dropdown } from "../brand/Dropdown";
+import { FilterPanel } from "../brand/FilterPanel";
+import { LoadingCards } from "../brand/Loader";
+import { PageHead } from "../brand/PageHead";
+import { ViewToggle, useViewMode } from "../brand/ViewToggle";
+import { ShareJobModal } from "../ShareJobModal";
 import { useJobs } from "../../hooks/useJobs";
+import { useDepartments } from "../../hooks/useSettings";
 import { IJob } from "../../interface/job.interface";
-import {useState} from "react"
-import { useNavigate } from "react-router-dom";
+import {useEffect, useState} from "react"
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Department } from "../../interface/settings.interface";
 import { Button } from "../ui/button";
+import { Input } from "../ui/input";
 import { toast } from "react-toastify";
 import { axiosPost } from "../../lib/api";
 import { useQueryClient } from "@tanstack/react-query";
-import { MY_APPLICATIONS_KEY, useMyApplications } from "../../hooks/useMyApplications";
+import { MY_APPLICATIONS_KEY, useMyApplications, type MyApplication } from "../../hooks/useMyApplications";
 import { rememberAssessmentJob } from "../../lib/assessmentJob";
 import { ApplicationStatusChip } from "./MyApplications";
-import { ApplyNudge } from "./ApplyNudge";
 import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "../ui/pagination";
 
 export const JobBoardPage = () => {
@@ -19,8 +28,43 @@ export const JobBoardPage = () => {
     const limit = 20
     const [jobToShare, setJobToShare] = useState<IJob | null>(null);
     const [applyingJobId, setApplyingJobId] = useState<string | null>(null);
-    
-    const {data : jobs, isLoading : jobsLoading, refetch: refetchJobs} = useJobs(true,{page, limit})
+
+    const [view, setView] = useViewMode("jobs");
+    const [params] = useSearchParams();
+    const asked = params.get("search") ?? "";
+    const [searchInput, setSearchInput] = useState(asked);
+    const [search, setSearch] = useState(asked);
+
+    // The search in the top bar arrives in the address.
+    useEffect(() => {
+        setSearchInput(asked);
+        setSearch(asked);
+    }, [asked]);
+    const [department, setDepartment] = useState("");
+
+    const { data: departments } = useDepartments();
+
+    // Debounce the search box so we don't refetch on every keystroke.
+    useEffect(() => {
+        const handle = setTimeout(() => setSearch(searchInput.trim()), 400);
+        return () => clearTimeout(handle);
+    }, [searchInput]);
+
+    // Any filter change should send us back to the first page.
+    useEffect(() => {
+        setPage(1);
+    }, [search, department]);
+
+    const hasFilters = search !== "" || department !== "";
+
+    const clearFilters = () => {
+        setSearchInput("");
+        setSearch("");
+        setDepartment("");
+    };
+
+    const {data : jobs, isLoading : jobsLoading, refetch: refetchJobs} = useJobs(true,{page, limit, search: search || undefined, department: department || undefined})
+
     const queryClient = useQueryClient()
     const {data : myApplications} = useMyApplications(true)
     const applicationFor = (jobId?: string) => myApplications?.find(a => a.job_id === jobId)
@@ -42,7 +86,7 @@ export const JobBoardPage = () => {
         try {
             setApplyingJobId(job._id);
             await axiosPost('jobs/application', { job: job._id }, true);
-            toast.success(`Application submitted for ${job.job_title}`);
+            toast.success(`Your application for ${job.job_title} is sent.`);
             refetchJobs();
             queryClient.invalidateQueries({ queryKey: MY_APPLICATIONS_KEY });
             queryClient.invalidateQueries({ queryKey: ["jobs"] });
@@ -52,117 +96,129 @@ export const JobBoardPage = () => {
                 return;
             }
 
-            toast.error('Failed to submit application');
+            toast.error("Your application was not sent. Try again.");
         } finally {
             setApplyingJobId(null);
         }
     };
 
-    const handleSelectDepartment = async (job: IJob) => {
+    // Spec 3: opens the start page; the attempt begins on its "Start" button. Spec 5: remember the job.
+    const handleSelectDepartment = (job: IJob) => {
         const department = job.department as Department;
-        const dept = department._id;
-        try {
-            // Spec 3: opens the start page; the attempt begins on its "Start" button.
-            if (job._id) rememberAssessmentJob({ jobId: job._id, departmentId: dept, departmentName: department.department_name })
-            navigate(`/assessment/${encodeURIComponent(dept)}`);
-        } catch (error) {
-            toast.error(error.message)
-        }
+        if (job._id) rememberAssessmentJob({ jobId: job._id, departmentId: department._id, departmentName: department.department_name });
+        navigate(`/assessment/${encodeURIComponent(department._id)}`);
     };
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-            <h1 className="text-3xl font-bold tracking-tight text-slate-900">Job Board</h1>
-            <p className="text-slate-500">Explore opportunities that match your verified skills.</p>
-        </div>
-        </div>
+    <div className="space-y-6">
+        <PageHead icon="jobs" label="Open roles" title="Job board.">
+            Pass the test for a job, then apply. Passing is not an application on its own.
+        </PageHead>
 
-        <ApplyNudge enabled />
+        <FilterPanel
+            list="job-board"
+            start={
+                <div className="relative w-full sm:w-80">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+                    <Input value={searchInput} onChange={(e) => setSearchInput(e.target.value)} aria-label="Search jobs"
+                        placeholder="Search by title or keyword" className="pl-9" />
+                </div>
+            }
+            end={<ViewToggle view={view} onChange={setView} />}
+            applied={department ? [departments?.find((d) => d._id === department)?.department_name ?? "Department"] : []}
+            onClear={() => setDepartment("")}
+        >
+            <label className="wv-filters__field max-w-sm"><span>Department</span>
+                <Dropdown value={department} onChange={setDepartment}
+                    options={[{ value: "", label: "All departments" }, ...(departments ?? []).map((d) => ({ value: d._id, label: d.department_name }))]} />
+            </label>
+        </FilterPanel>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {jobs?.data?.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-xl border border-dashed border-slate-200 col-span-full">
-            <Briefcase className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-            <p className="text-slate-500">No open positions at the moment.</p>
-        </div>
-        ) : (<>
+        {jobsLoading ? (
+            <LoadingCards count={6} label="Loading open jobs" />
+        ) : !jobs?.data?.length ? (
+            <EmptyState
+                figure={hasFilters ? "searching" : "jobs"}
+                title={hasFilters ? "No jobs match." : "No open jobs today."}
+                action={hasFilters && <Button variant="outline" onClick={clearFilters}>Clear filters</Button>}
+            >
+                {hasFilters ? "Try another word or department." : "New roles are posted here. Take a test now, and apply when a role opens."}
+            </EmptyState>
+        ) : view === "table" ? (
+            <DataTable
+                label="Open jobs"
+                rows={jobs.data}
+                rowKey={(j) => j._id!}
+                columns={[
+                    { key: "job", head: "Job", cell: (j) => (
+                        <div className="flex items-center gap-3">
+                            <FlatIcon name={jobIcon(j)} className="w-10 h-10" />
+                            <button type="button" onClick={() => navigate(`/jobs/${j._id}`)} className="font-semibold text-foreground text-left hover:text-primary underline-offset-4 hover:underline">
+                                {j.job_title}
+                            </button>
+                        </div>
+                    ) },
+                    { key: "employer", head: "Employer", cell: (j) => j.employer_name || "—" },
+                    { key: "department", head: "Department", cell: (j) => (j.department as Department).department_name },
+                    { key: "location", head: "Location", cell: (j) => j.location || "—" },
+                    { key: "salary", head: "Salary", cell: (j) => <span className="whitespace-nowrap tabular-nums">{j.salary_range || "—"}</span> },
+                    { key: "actions", head: "Actions", actions: true, cell: (j) => (
+                        <>
+                            <JobAction job={j} application={applicationFor(j._id)} busy={applyingJobId === j._id} onApply={handleApply} onTest={handleSelectDepartment} size="sm" />
+                            <Button variant="outline" size="icon" className="size-9" aria-label={`Share ${j.job_title}`} onClick={() => setJobToShare(j)}>
+                                <Share2 className="w-4 h-4" />
+                            </Button>
+                        </>
+                    ) },
+                ]}
+                foot={<span>{jobs.meta?.total ?? jobs.data.length} open job{(jobs.meta?.total ?? jobs.data.length) === 1 ? "" : "s"}</span>}
+            />
+        ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
             {jobs?.data?.map(job => {
                 const isCertified =  job?.is_certified;
+                const dept = (job.department as Department).department_name;
                 const application = applicationFor(job._id);
                 const isApplied = !!job.is_applied || !!application;
                 return (
-                <div 
-                    key={job._id} 
-                    className="group bg-white rounded-2xl border border-slate-100 p-6 hover:border-slate-200 hover:shadow-xl transition-all duration-300 flex flex-col relative cursor-pointer"
-                    onClick={() => navigate(`/jobs/${job._id}`)}
-                >
-                    <div className="flex justify-between items-start mb-4">
-                        <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-lg bg-slate-50 flex items-center justify-center text-slate-900 font-bold text-sm border border-slate-100">
-                            {(job.department as Department).department_name.substring(0,2).toUpperCase()}
-                            </div>
-                            <div>
-                            <h3 className="font-semibold text-slate-900 leading-tight group-hover:text-blue-600 transition-colors">
-                                {job.job_title}
+                <article key={job._id} className="rounded-card bg-card p-6 shadow-resting hover:shadow-raised transition-shadow flex flex-col">
+                    <div className="flex items-start gap-3">
+                        <FlatIcon name={jobIcon(job)} className="w-10 h-10" />
+                        <div className="min-w-0">
+                            <h3 className="font-semibold text-foreground leading-tight">
+                                <button type="button" onClick={() => navigate(`/jobs/${job._id}`)} className="text-left hover:text-primary underline-offset-4 hover:underline">
+                                    {job.job_title}
+                                </button>
                             </h3>
-                            <p className="text-xs text-slate-500 mt-0.5">{(job.department as Department).department_name}</p>
-                            </div>
+                            <p className="text-sm text-muted-foreground mt-1">{[job.employer_name, dept].filter(Boolean).join(", ")}</p>
                         </div>
                     </div>
 
-                    <p className="text-sm text-slate-500 line-clamp-2 leading-relaxed mb-6 flex-1 whitespace-pre-line">
-                        {job.job_description}
-                    </p>
-                    
-                    <div className="flex items-center gap-3 text-xs font-medium text-slate-400 mb-6">
-                        <span className="flex items-center gap-1"><MapPin className="w-3 h-3" /> {job.location}</span>
-                        {job.salary_range && <span className="flex items-center gap-1"> {job.salary_range}</span>}
+                    <p className="text-sm text-foreground-secondary line-clamp-2 leading-relaxed mt-4 whitespace-pre-line">{job.job_description}</p>
+
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground mt-4 mb-5">
+                        {job.location && <span className="flex items-center gap-1.5"><MapPin className="w-4 h-4" /> {job.location}</span>}
+                        {job.salary_range && <span className="tabular-nums">{job.salary_range}</span>}
                     </div>
 
-                    <div className="mt-auto flex gap-3">
-                        {
-                        isApplied ? (
-                            <div className="flex-1 flex items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 h-9 text-sm font-medium text-slate-700">
-                                Applied
-                                {application && <ApplicationStatusChip application={application} />}
-                            </div>
-                        ) : isCertified ? (
-                            <Button 
-                            disabled={applyingJobId === job._id}
-                            onClick={(e) => { e.stopPropagation(); handleApply(job); }} 
-                            className="flex-1 bg-slate-900 hover:bg-slate-800"
-                            >
-                            {applyingJobId === job._id ? 'Applying...' : 'Apply Now'}
-                            </Button>
-                        ) : (
-                            <Button 
-                            onClick={(e) => { e.stopPropagation(); handleSelectDepartment(job); }} 
-                            variant="outline" 
-                            className="flex-1 border-indigo-200 text-indigo-700 hover:bg-indigo-50"
-                            >
-                            Take Assessment
-                            </Button>
-                        )}
-                        <Button 
-                            variant="outline" 
-                            size="icon" 
-                            onClick={(e) => { e.stopPropagation(); setJobToShare(job); }}
-                            className="shrink-0 border-slate-200 text-slate-400 hover:text-slate-900"
-                        >
-                            <Share2 className="w-4 h-4" />
-                        </Button>
-                    </div>
-                    
-                    {!isCertified && !isApplied && (
-                        <div className="mt-3 flex items-center justify-center gap-1.5 text-[10px] text-amber-600 font-medium bg-amber-50 py-1.5 rounded-md">
-                            <ShieldCheck className="w-3 h-3" />
-                            <span>Certification required</span>
+                    <div className="mt-auto border-t border-border pt-4 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-sm text-muted-foreground">
+                                {isApplied ? "Your application is on record." : isCertified ? "You passed this job's test. Apply when you are ready." : "Pass the test, then apply."}
+                            </p>
+                            {application && <ApplicationStatusChip application={application} />}
                         </div>
-                    )}
-                </div>
+                        <div className="flex gap-2">
+                            <JobAction job={job} application={application} busy={applyingJobId === job._id} onApply={handleApply} onTest={handleSelectDepartment} className="flex-1" />
+                            <Button variant="outline" size="icon" aria-label={`Share ${job.job_title}`} onClick={() => setJobToShare(job)}>
+                                <Share2 className="w-4 h-4" />
+                            </Button>
+                        </div>
+                    </div>
+                </article>
                 );
             })}
+        </div>
+        )}
 
             {totalPages > 1 && (
                 <Pagination className="mt-6">
@@ -188,12 +244,32 @@ export const JobBoardPage = () => {
                 />
                 </Pagination>
             )}
-        </>
-            
-
-            
-        )}
-    </div>
+        {jobToShare && <ShareJobModal job={jobToShare} onClose={() => setJobToShare(null)} />}
     </div>
   );
+};
+
+// One step at a time: the test, then the application, then nothing left to do.
+const JobAction = ({ job, application, busy, onApply, onTest, size, className }: {
+    job: IJob;
+    application?: MyApplication;
+    busy: boolean;
+    onApply: (job: IJob) => void;
+    onTest: (job: IJob) => void;
+    size?: "sm";
+    className?: string;
+}) => {
+    if (job.is_applied || application) return <Button variant="outline" size={size} className={className} disabled>Applied</Button>;
+    if (job.is_certified) {
+        return (
+            <Button variant="outline" size={size} className={className} disabled={busy} onClick={() => onApply(job)}>
+                {busy ? "Applying…" : "Apply"}
+            </Button>
+        );
+    }
+    return (
+        <Button variant="outline" size={size} className={className} onClick={() => onTest(job)}>
+            Take the test
+        </Button>
+    );
 };
